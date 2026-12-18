@@ -1,3 +1,6 @@
+USE MERSAD_DB;
+GO
+
 SELECT overall_result AS OverallResult,
        COUNT(*) AS TotalChecks,
        COUNT(DISTINCT session_id) AS DistinctSessionsChecked
