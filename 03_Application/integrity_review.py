@@ -4,6 +4,8 @@ import pyodbc
 
 import db_connection
 from db_connection import DatabaseError
+import ui_theme
+from ui_theme import C
 from student_exam_management import (
     DataTable,
     ValidationError,
@@ -116,40 +118,39 @@ class ProctorActionsTab(ctk.CTkFrame):
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        form = ctk.CTkScrollableFrame(self, width=380)
-        form.grid(row=0, column=0, sticky="nsw", padx=(0, 10))
+        form = ui_theme.scrollable_card_frame(self, width=380)
+        form.grid(row=0, column=0, sticky="nsw", padx=(0, 12), pady=4)
         form.grid_columnconfigure(1, weight=1)
         _form_title(form, "Proctor Action")
-        self.id_entry = _labeled_entry(form, 1, "Action ID")
-        self.id_entry.configure(state="disabled")
+        self.id_entry = _labeled_entry(form, 1, "Action ID", placeholder="(Auto-generated)")
+        self.id_entry.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.event_combo = _labeled_combo(form, 2, "AI Event *", [])
         self.proctor_combo = _labeled_combo(form, 3, "Proctor *", [])
         self.type_combo = _labeled_combo(form, 4, "Action type *", ACTION_TYPES)
         self.time_entry = _labeled_entry(form, 5, "Action time *", placeholder="2026-12-12 10:30")
         self.warning_entry = _labeled_entry(form, 6, "Warning text", placeholder="Optional note/warning")
 
-        ctk.CTkButton(form, text="Add Proctor Action", command=self.insert_action).grid(
-            row=7, column=0, columnspan=2, sticky="ew", padx=10, pady=(14, 4))
-        ctk.CTkButton(form, text="Update Selected", command=self.update_action).grid(
-            row=8, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
-        ctk.CTkButton(form, text="Delete Selected", fg_color="#a83232", hover_color="#822424",
-                      command=self.delete_action).grid(
-            row=9, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
-        ctk.CTkButton(form, text="Clear", fg_color="gray", command=self.clear).grid(
-            row=10, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
+        ui_theme.make_button(form, "Add Proctor Action", self.insert_action, variant="primary").grid(
+            row=7, column=0, columnspan=2, sticky="ew", padx=12, pady=(14, 4))
+        ui_theme.make_button(form, "Update Selected", self.update_action, variant="accent").grid(
+            row=8, column=0, columnspan=2, sticky="ew", padx=12, pady=4)
+        ui_theme.make_button(form, "Delete Selected", self.delete_action, variant="danger").grid(
+            row=9, column=0, columnspan=2, sticky="ew", padx=12, pady=4)
+        ui_theme.make_button(form, "Clear", self.clear, variant="secondary").grid(
+            row=10, column=0, columnspan=2, sticky="ew", padx=12, pady=(4, 12))
 
         right = ctk.CTkFrame(self, fg_color="transparent")
-        right.grid(row=0, column=1, sticky="nsew")
+        right.grid(row=0, column=1, sticky="nsew", pady=4)
         right.grid_columnconfigure(0, weight=1)
         right.grid_rowconfigure(1, weight=1)
-        bar = ctk.CTkFrame(right, fg_color="transparent")
-        bar.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        ctk.CTkLabel(bar, text="Filter type:").pack(side="left", padx=(0, 6))
-        self.filter_combo = ctk.CTkComboBox(
-            bar, values=[self.ALL] + ACTION_TYPES, width=180, state="readonly",
-            command=lambda _v: self.refresh())
+        bar = ui_theme.card_frame(right)
+        bar.grid(row=0, column=0, sticky="ew", pady=(0, 10))
+        ctk.CTkLabel(bar, text="Filter type:", font=ui_theme.font_bold(), text_color=C.TEXT_SEC).pack(
+            side="left", padx=(12, 8), pady=10)
+        self.filter_combo = ui_theme.make_combo(
+            bar, [self.ALL] + ACTION_TYPES, width=180, command=lambda _v: self.refresh())
         self.filter_combo.set(self.ALL)
-        self.filter_combo.pack(side="left")
+        self.filter_combo.pack(side="left", pady=10)
         self.table = DataTable(right, on_select=self.on_select)
         self.table.grid(row=1, column=0, sticky="nsew")
         self.load_choices()
@@ -275,43 +276,42 @@ class ReviewsTab(ctk.CTkFrame):
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        form = ctk.CTkScrollableFrame(self, width=380)
-        form.grid(row=0, column=0, sticky="nsw", padx=(0, 10))
+        form = ui_theme.scrollable_card_frame(self, width=380)
+        form.grid(row=0, column=0, sticky="nsw", padx=(0, 12), pady=4)
         form.grid_columnconfigure(1, weight=1)
         _form_title(form, "Human Review")
-        self.id_entry = _labeled_entry(form, 1, "Review ID")
-        self.id_entry.configure(state="disabled")
+        self.id_entry = _labeled_entry(form, 1, "Review ID", placeholder="(Auto-generated)")
+        self.id_entry.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.event_combo = _labeled_combo(form, 2, "AI Event *", [])
         self.reviewer_combo = _labeled_combo(form, 3, "Reviewer *", [])
         self.time_entry = _labeled_entry(form, 4, "Review time *", placeholder="2026-12-12 10:30")
         self.decision_combo = _labeled_combo(form, 5, "Decision *", REVIEW_DECISIONS)
         self.notes_entry = _labeled_entry(form, 6, "Review notes", placeholder="Human evaluation notes")
         ctk.CTkLabel(form, text="Each AI event may have at most one Review.",
-                     font=ctk.CTkFont(size=11), text_color="gray").grid(
-            row=7, column=0, columnspan=2, sticky="w", padx=10)
+                     font=ui_theme.font_small(), text_color=C.TEXT_MUTED).grid(
+            row=7, column=0, columnspan=2, sticky="w", padx=12)
 
-        ctk.CTkButton(form, text="Add Review", command=self.insert_review).grid(
-            row=8, column=0, columnspan=2, sticky="ew", padx=10, pady=(14, 4))
-        ctk.CTkButton(form, text="Update Selected", command=self.update_review).grid(
-            row=9, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
-        ctk.CTkButton(form, text="Delete Selected", fg_color="#a83232", hover_color="#822424",
-                      command=self.delete_review).grid(
-            row=10, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
-        ctk.CTkButton(form, text="Clear", fg_color="gray", command=self.clear).grid(
-            row=11, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
+        ui_theme.make_button(form, "Add Review", self.insert_review, variant="primary").grid(
+            row=8, column=0, columnspan=2, sticky="ew", padx=12, pady=(14, 4))
+        ui_theme.make_button(form, "Update Selected", self.update_review, variant="accent").grid(
+            row=9, column=0, columnspan=2, sticky="ew", padx=12, pady=4)
+        ui_theme.make_button(form, "Delete Selected", self.delete_review, variant="danger").grid(
+            row=10, column=0, columnspan=2, sticky="ew", padx=12, pady=4)
+        ui_theme.make_button(form, "Clear", self.clear, variant="secondary").grid(
+            row=11, column=0, columnspan=2, sticky="ew", padx=12, pady=(4, 12))
 
         right = ctk.CTkFrame(self, fg_color="transparent")
-        right.grid(row=0, column=1, sticky="nsew")
+        right.grid(row=0, column=1, sticky="nsew", pady=4)
         right.grid_columnconfigure(0, weight=1)
         right.grid_rowconfigure(1, weight=1)
-        bar = ctk.CTkFrame(right, fg_color="transparent")
-        bar.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        ctk.CTkLabel(bar, text="Filter decision:").pack(side="left", padx=(0, 6))
-        self.filter_combo = ctk.CTkComboBox(
-            bar, values=[self.ALL] + REVIEW_DECISIONS, width=210, state="readonly",
-            command=lambda _v: self.refresh())
+        bar = ui_theme.card_frame(right)
+        bar.grid(row=0, column=0, sticky="ew", pady=(0, 10))
+        ctk.CTkLabel(bar, text="Filter decision:", font=ui_theme.font_bold(), text_color=C.TEXT_SEC).pack(
+            side="left", padx=(12, 8), pady=10)
+        self.filter_combo = ui_theme.make_combo(
+            bar, [self.ALL] + REVIEW_DECISIONS, width=210, command=lambda _v: self.refresh())
         self.filter_combo.set(self.ALL)
-        self.filter_combo.pack(side="left")
+        self.filter_combo.pack(side="left", pady=10)
         self.table = DataTable(right, on_select=self.on_select)
         self.table.grid(row=1, column=0, sticky="nsew")
         self.load_choices()
@@ -436,12 +436,12 @@ class IntegrityCasesTab(ctk.CTkFrame):
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        form = ctk.CTkScrollableFrame(self, width=380)
-        form.grid(row=0, column=0, sticky="nsw", padx=(0, 10))
+        form = ui_theme.scrollable_card_frame(self, width=380)
+        form.grid(row=0, column=0, sticky="nsw", padx=(0, 12), pady=4)
         form.grid_columnconfigure(1, weight=1)
         _form_title(form, "Integrity Case")
-        self.id_entry = _labeled_entry(form, 1, "Case ID")
-        self.id_entry.configure(state="disabled")
+        self.id_entry = _labeled_entry(form, 1, "Case ID", placeholder="(Auto-generated)")
+        self.id_entry.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.student_combo = _labeled_combo(form, 2, "Student *", [])
         self.exam_combo = _labeled_combo(form, 3, "Exam *", [])
         self.review_combo = _labeled_combo(form, 4, "Review *", [])
@@ -452,32 +452,33 @@ class IntegrityCasesTab(ctk.CTkFrame):
         self.due_entry = _labeled_entry(form, 8, "Response due *", placeholder="2026-12-19 23:59")
         self.deletion_entry = _labeled_entry(form, 9, "Rec. deletion date", placeholder="Optional YYYY-MM-DD HH:MM")
         ctk.CTkLabel(form, text="Rule BR-12: response due date >= opened date.",
-                     font=ctk.CTkFont(size=11), text_color="gray").grid(
-            row=10, column=0, columnspan=2, sticky="w", padx=10)
+                     font=ui_theme.font_small(), text_color=C.TEXT_MUTED).grid(
+            row=10, column=0, columnspan=2, sticky="w", padx=12)
 
-        ctk.CTkButton(form, text="Open Integrity Case", command=self.insert_case).grid(
-            row=11, column=0, columnspan=2, sticky="ew", padx=10, pady=(14, 4))
-        ctk.CTkButton(form, text="Update Selected", command=self.update_case).grid(
-            row=12, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
-        ctk.CTkButton(form, text="Clear", fg_color="gray", command=self.clear).grid(
-            row=13, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
+        ui_theme.make_button(form, "Open Integrity Case", self.insert_case, variant="primary").grid(
+            row=11, column=0, columnspan=2, sticky="ew", padx=12, pady=(14, 4))
+        ui_theme.make_button(form, "Update Selected", self.update_case, variant="accent").grid(
+            row=12, column=0, columnspan=2, sticky="ew", padx=12, pady=4)
+        ui_theme.make_button(form, "Clear", self.clear, variant="secondary").grid(
+            row=13, column=0, columnspan=2, sticky="ew", padx=12, pady=(4, 12))
 
         right = ctk.CTkFrame(self, fg_color="transparent")
-        right.grid(row=0, column=1, sticky="nsew")
+        right.grid(row=0, column=1, sticky="nsew", pady=4)
         right.grid_columnconfigure(0, weight=1)
         right.grid_rowconfigure(1, weight=1)
-        bar = ctk.CTkFrame(right, fg_color="transparent")
-        bar.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        ctk.CTkLabel(bar, text="Filter status:").pack(side="left", padx=(0, 6))
-        self.filter_combo = ctk.CTkComboBox(
-            bar, values=[self.ALL] + CASE_STATUSES, width=180, state="readonly",
-            command=lambda _v: self.refresh())
+        bar = ui_theme.card_frame(right)
+        bar.grid(row=0, column=0, sticky="ew", pady=(0, 10))
+        ctk.CTkLabel(bar, text="Filter:", font=ui_theme.font_bold(), text_color=C.TEXT_SEC).pack(
+            side="left", padx=(12, 6), pady=10)
+        self.filter_combo = ui_theme.make_combo(
+            bar, [self.ALL] + CASE_STATUSES, width=145, command=lambda _v: self.refresh())
         self.filter_combo.set(self.ALL)
-        self.filter_combo.pack(side="left", padx=(0, 12))
-        self.search_entry = ctk.CTkEntry(bar, width=180, placeholder_text="Search student (LIKE)...")
-        self.search_entry.pack(side="left")
+        self.filter_combo.pack(side="left", padx=(0, 10), pady=10)
+        self.search_entry = ui_theme.make_entry(bar, width=155, placeholder_text="Search student...")
+        self.search_entry.pack(side="left", pady=10)
         self.search_entry.bind("<Return>", lambda _e: self.refresh())
-        ctk.CTkButton(bar, text="Search", width=70, command=self.refresh).pack(side="left", padx=4)
+        ui_theme.make_button(bar, "Search", self.refresh, variant="primary", width=84, height=32).pack(
+            side="left", padx=(8, 12), pady=10)
         self.table = DataTable(right, on_select=self.on_select)
         self.table.grid(row=1, column=0, sticky="nsew")
         self.load_choices()
@@ -627,22 +628,21 @@ class ResponsesAppealsTab(ctk.CTkFrame):
         top.grid_columnconfigure(1, weight=1)
         top.grid_rowconfigure(0, weight=1)
 
-        r_form = ctk.CTkFrame(top, width=380)
-        r_form.grid(row=0, column=0, sticky="nsw", padx=(0, 10))
+        r_form = ui_theme.card_frame(top, width=380)
+        r_form.grid(row=0, column=0, sticky="nsw", padx=(0, 12))
         r_form.grid_columnconfigure(1, weight=1)
         _form_title(r_form, "Student Response")
-        self.resp_id = _labeled_entry(r_form, 1, "Response ID")
-        self.resp_id.configure(state="disabled")
+        self.resp_id = _labeled_entry(r_form, 1, "Response ID", placeholder="(Auto-generated)")
+        self.resp_id.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.resp_case = _labeled_combo(r_form, 2, "Case *", [])
         self.resp_text = _labeled_entry(r_form, 3, "Response text *")
         self.resp_time = _labeled_entry(r_form, 4, "Submitted at *", placeholder="2026-12-12 15:00")
         btns1 = ctk.CTkFrame(r_form, fg_color="transparent")
-        btns1.grid(row=5, column=0, columnspan=2, sticky="ew", padx=10, pady=8)
-        ctk.CTkButton(btns1, text="Add", width=80, command=self.add_response).pack(side="left", padx=2)
-        ctk.CTkButton(btns1, text="Update", width=80, command=self.update_response).pack(side="left", padx=2)
-        ctk.CTkButton(btns1, text="Delete", width=80, fg_color="#a83232", hover_color="#822424",
-                      command=self.delete_response).pack(side="left", padx=2)
-        ctk.CTkButton(btns1, text="Clear", width=70, fg_color="gray", command=self.clear_response).pack(side="left", padx=2)
+        btns1.grid(row=5, column=0, columnspan=2, sticky="ew", padx=12, pady=10)
+        ui_theme.make_button(btns1, "Add", self.add_response, variant="primary", width=78, height=32).pack(side="left", padx=2)
+        ui_theme.make_button(btns1, "Update", self.update_response, variant="accent", width=78, height=32).pack(side="left", padx=2)
+        ui_theme.make_button(btns1, "Delete", self.delete_response, variant="danger", width=78, height=32).pack(side="left", padx=2)
+        ui_theme.make_button(btns1, "Clear", self.clear_response, variant="secondary", width=72, height=32).pack(side="left", padx=2)
 
         self.resp_table = DataTable(top, on_select=self.on_select_response, height=6)
         self.resp_table.grid(row=0, column=1, sticky="nsew")
@@ -653,24 +653,23 @@ class ResponsesAppealsTab(ctk.CTkFrame):
         bot.grid_columnconfigure(1, weight=1)
         bot.grid_rowconfigure(0, weight=1)
 
-        a_form = ctk.CTkFrame(bot, width=380)
-        a_form.grid(row=0, column=0, sticky="nsw", padx=(0, 10))
+        a_form = ui_theme.card_frame(bot, width=380)
+        a_form.grid(row=0, column=0, sticky="nsw", padx=(0, 12))
         a_form.grid_columnconfigure(1, weight=1)
         _form_title(a_form, "Appeal")
-        self.app_id = _labeled_entry(a_form, 1, "Appeal ID")
-        self.app_id.configure(state="disabled")
+        self.app_id = _labeled_entry(a_form, 1, "Appeal ID", placeholder="(Auto-generated)")
+        self.app_id.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.app_case = _labeled_combo(a_form, 2, "Case *", [])
         self.app_date = _labeled_entry(a_form, 3, "Appeal date *", placeholder="2026-12-12 16:00")
         self.app_reason = _labeled_entry(a_form, 4, "Reason *")
         self.app_outcome = _labeled_combo(a_form, 5, "Outcome *", APPEAL_OUTCOMES)
         self.app_outcome.set("Pending")
         btns2 = ctk.CTkFrame(a_form, fg_color="transparent")
-        btns2.grid(row=6, column=0, columnspan=2, sticky="ew", padx=10, pady=8)
-        ctk.CTkButton(btns2, text="Add", width=80, command=self.add_appeal).pack(side="left", padx=2)
-        ctk.CTkButton(btns2, text="Update", width=80, command=self.update_appeal).pack(side="left", padx=2)
-        ctk.CTkButton(btns2, text="Delete", width=80, fg_color="#a83232", hover_color="#822424",
-                      command=self.delete_appeal).pack(side="left", padx=2)
-        ctk.CTkButton(btns2, text="Clear", width=70, fg_color="gray", command=self.clear_appeal).pack(side="left", padx=2)
+        btns2.grid(row=6, column=0, columnspan=2, sticky="ew", padx=12, pady=10)
+        ui_theme.make_button(btns2, "Add", self.add_appeal, variant="primary", width=78, height=32).pack(side="left", padx=2)
+        ui_theme.make_button(btns2, "Update", self.update_appeal, variant="accent", width=78, height=32).pack(side="left", padx=2)
+        ui_theme.make_button(btns2, "Delete", self.delete_appeal, variant="danger", width=78, height=32).pack(side="left", padx=2)
+        ui_theme.make_button(btns2, "Clear", self.clear_appeal, variant="secondary", width=72, height=32).pack(side="left", padx=2)
 
         self.app_table = DataTable(bot, on_select=self.on_select_appeal, height=6)
         self.app_table.grid(row=0, column=1, sticky="nsew")
@@ -841,22 +840,21 @@ class DecisionsNoticesTab(ctk.CTkFrame):
         top.grid_columnconfigure(1, weight=1)
         top.grid_rowconfigure(0, weight=1)
 
-        d_form = ctk.CTkFrame(top, width=380)
-        d_form.grid(row=0, column=0, sticky="nsw", padx=(0, 10))
+        d_form = ui_theme.card_frame(top, width=380)
+        d_form.grid(row=0, column=0, sticky="nsw", padx=(0, 12))
         d_form.grid_columnconfigure(1, weight=1)
         _form_title(d_form, "Committee Decision")
-        self.dec_id = _labeled_entry(d_form, 1, "Decision ID")
-        self.dec_id.configure(state="disabled")
+        self.dec_id = _labeled_entry(d_form, 1, "Decision ID", placeholder="(Auto-generated)")
+        self.dec_id.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.dec_case = _labeled_combo(d_form, 2, "Case *", [])
         self.dec_date = _labeled_entry(d_form, 3, "Decision date *", placeholder="2026-12-15 14:00")
         self.dec_outcome = _labeled_combo(d_form, 4, "Outcome *", DECISION_OUTCOMES)
         btns1 = ctk.CTkFrame(d_form, fg_color="transparent")
-        btns1.grid(row=5, column=0, columnspan=2, sticky="ew", padx=10, pady=8)
-        ctk.CTkButton(btns1, text="Add", width=80, command=self.add_decision).pack(side="left", padx=2)
-        ctk.CTkButton(btns1, text="Update", width=80, command=self.update_decision).pack(side="left", padx=2)
-        ctk.CTkButton(btns1, text="Delete", width=80, fg_color="#a83232", hover_color="#822424",
-                      command=self.delete_decision).pack(side="left", padx=2)
-        ctk.CTkButton(btns1, text="Clear", width=70, fg_color="gray", command=self.clear_decision).pack(side="left", padx=2)
+        btns1.grid(row=5, column=0, columnspan=2, sticky="ew", padx=12, pady=10)
+        ui_theme.make_button(btns1, "Add", self.add_decision, variant="primary", width=78, height=32).pack(side="left", padx=2)
+        ui_theme.make_button(btns1, "Update", self.update_decision, variant="accent", width=78, height=32).pack(side="left", padx=2)
+        ui_theme.make_button(btns1, "Delete", self.delete_decision, variant="danger", width=78, height=32).pack(side="left", padx=2)
+        ui_theme.make_button(btns1, "Clear", self.clear_decision, variant="secondary", width=72, height=32).pack(side="left", padx=2)
 
         self.dec_table = DataTable(top, on_select=self.on_select_decision, height=6)
         self.dec_table.grid(row=0, column=1, sticky="nsew")
@@ -866,23 +864,22 @@ class DecisionsNoticesTab(ctk.CTkFrame):
         bot.grid_columnconfigure(1, weight=1)
         bot.grid_rowconfigure(0, weight=1)
 
-        n_form = ctk.CTkFrame(bot, width=380)
-        n_form.grid(row=0, column=0, sticky="nsw", padx=(0, 10))
+        n_form = ui_theme.card_frame(bot, width=380)
+        n_form.grid(row=0, column=0, sticky="nsw", padx=(0, 12))
         n_form.grid_columnconfigure(1, weight=1)
         _form_title(n_form, "Case Notification")
-        self.not_id = _labeled_entry(n_form, 1, "Notification ID")
-        self.not_id.configure(state="disabled")
+        self.not_id = _labeled_entry(n_form, 1, "Notification ID", placeholder="(Auto-generated)")
+        self.not_id.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.not_case = _labeled_combo(n_form, 2, "Case *", [])
         self.not_channel = _labeled_combo(n_form, 3, "Channel *", NOTIFICATION_CHANNELS)
         self.not_sent = _labeled_entry(n_form, 4, "Sent at *", placeholder="2026-12-15 14:05")
         self.not_status = _labeled_combo(n_form, 5, "Delivery *", DELIVERY_STATUSES)
         btns2 = ctk.CTkFrame(n_form, fg_color="transparent")
-        btns2.grid(row=6, column=0, columnspan=2, sticky="ew", padx=10, pady=8)
-        ctk.CTkButton(btns2, text="Add", width=80, command=self.add_notice).pack(side="left", padx=2)
-        ctk.CTkButton(btns2, text="Update", width=80, command=self.update_notice).pack(side="left", padx=2)
-        ctk.CTkButton(btns2, text="Delete", width=80, fg_color="#a83232", hover_color="#822424",
-                      command=self.delete_notice).pack(side="left", padx=2)
-        ctk.CTkButton(btns2, text="Clear", width=70, fg_color="gray", command=self.clear_notice).pack(side="left", padx=2)
+        btns2.grid(row=6, column=0, columnspan=2, sticky="ew", padx=12, pady=10)
+        ui_theme.make_button(btns2, "Add", self.add_notice, variant="primary", width=78, height=32).pack(side="left", padx=2)
+        ui_theme.make_button(btns2, "Update", self.update_notice, variant="accent", width=78, height=32).pack(side="left", padx=2)
+        ui_theme.make_button(btns2, "Delete", self.delete_notice, variant="danger", width=78, height=32).pack(side="left", padx=2)
+        ui_theme.make_button(btns2, "Clear", self.clear_notice, variant="secondary", width=72, height=32).pack(side="left", padx=2)
 
         self.not_table = DataTable(bot, on_select=self.on_select_notice, height=6)
         self.not_table.grid(row=0, column=1, sticky="nsew")
@@ -1057,32 +1054,30 @@ class ReviewersCommitteesTab(ctk.CTkFrame):
         self.grid_rowconfigure(1, weight=1)
 
         # ---- Left: Reviewer ------------------------------------------------
-        rev_bar = ctk.CTkFrame(self)
-        rev_bar.grid(row=0, column=0, sticky="ew", padx=(0, 8), pady=(0, 8))
-        ctk.CTkLabel(rev_bar, text="Reviewer:", font=ctk.CTkFont(weight="bold")).pack(side="left", padx=8, pady=8)
-        self.rev_id = ctk.CTkEntry(rev_bar, width=50, state="disabled")
-        self.rev_id.pack(side="left", padx=4)
-        self.rev_name = ctk.CTkEntry(rev_bar, width=180, placeholder_text="Reviewer name")
-        self.rev_name.pack(side="left", padx=4)
-        ctk.CTkButton(rev_bar, text="Add", width=60, command=self.add_reviewer).pack(side="left", padx=2)
-        ctk.CTkButton(rev_bar, text="Update", width=65, command=self.update_reviewer).pack(side="left", padx=2)
-        ctk.CTkButton(rev_bar, text="Delete", width=65, fg_color="#a83232", hover_color="#822424",
-                      command=self.delete_reviewer).pack(side="left", padx=2)
+        rev_bar = ui_theme.card_frame(self)
+        rev_bar.grid(row=0, column=0, sticky="ew", padx=(0, 10), pady=(4, 10))
+        ctk.CTkLabel(rev_bar, text="Reviewer:", font=ui_theme.font_bold(), text_color=C.TEXT_SEC).pack(side="left", padx=10, pady=10)
+        self.rev_id = ui_theme.make_entry(rev_bar, width=50, state="disabled", fg_color=C.INPUT_DISABLED_BG)
+        self.rev_id.pack(side="left", padx=4, pady=10)
+        self.rev_name = ui_theme.make_entry(rev_bar, width=180, placeholder_text="Reviewer name")
+        self.rev_name.pack(side="left", padx=4, pady=10)
+        ui_theme.make_button(rev_bar, "Add", self.add_reviewer, variant="primary", width=62, height=32).pack(side="left", padx=2, pady=10)
+        ui_theme.make_button(rev_bar, "Update", self.update_reviewer, variant="accent", width=68, height=32).pack(side="left", padx=2, pady=10)
+        ui_theme.make_button(rev_bar, "Delete", self.delete_reviewer, variant="danger", width=68, height=32).pack(side="left", padx=(2, 8), pady=10)
 
         self.rev_table = DataTable(self, on_select=self.on_select_rev)
-        self.rev_table.grid(row=1, column=0, sticky="nsew", padx=(0, 8))
+        self.rev_table.grid(row=1, column=0, sticky="nsew", padx=(0, 10))
 
-        com_bar = ctk.CTkFrame(self)
-        com_bar.grid(row=0, column=1, sticky="ew", pady=(0, 8))
-        ctk.CTkLabel(com_bar, text="Committee:", font=ctk.CTkFont(weight="bold")).pack(side="left", padx=8, pady=8)
-        self.com_id = ctk.CTkEntry(com_bar, width=50, state="disabled")
-        self.com_id.pack(side="left", padx=4)
-        self.com_name = ctk.CTkEntry(com_bar, width=200, placeholder_text="Committee name")
-        self.com_name.pack(side="left", padx=4)
-        ctk.CTkButton(com_bar, text="Add", width=60, command=self.add_committee).pack(side="left", padx=2)
-        ctk.CTkButton(com_bar, text="Update", width=65, command=self.update_committee).pack(side="left", padx=2)
-        ctk.CTkButton(com_bar, text="Delete", width=65, fg_color="#a83232", hover_color="#822424",
-                      command=self.delete_committee).pack(side="left", padx=2)
+        com_bar = ui_theme.card_frame(self)
+        com_bar.grid(row=0, column=1, sticky="ew", pady=(4, 10))
+        ctk.CTkLabel(com_bar, text="Committee:", font=ui_theme.font_bold(), text_color=C.TEXT_SEC).pack(side="left", padx=10, pady=10)
+        self.com_id = ui_theme.make_entry(com_bar, width=50, state="disabled", fg_color=C.INPUT_DISABLED_BG)
+        self.com_id.pack(side="left", padx=4, pady=10)
+        self.com_name = ui_theme.make_entry(com_bar, width=200, placeholder_text="Committee name")
+        self.com_name.pack(side="left", padx=4, pady=10)
+        ui_theme.make_button(com_bar, "Add", self.add_committee, variant="primary", width=62, height=32).pack(side="left", padx=2, pady=10)
+        ui_theme.make_button(com_bar, "Update", self.update_committee, variant="accent", width=68, height=32).pack(side="left", padx=2, pady=10)
+        ui_theme.make_button(com_bar, "Delete", self.delete_committee, variant="danger", width=68, height=32).pack(side="left", padx=(2, 8), pady=10)
 
         self.com_table = DataTable(self, on_select=self.on_select_com)
         self.com_table.grid(row=1, column=1, sticky="nsew")
@@ -1168,11 +1163,9 @@ class ModuleFrame(ctk.CTkFrame):
     def __init__(self, master):
         super().__init__(master, fg_color="transparent")
         self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(1, weight=1)
-        ctk.CTkLabel(self, text="Review & Academic Integrity Management",
-                     font=ctk.CTkFont(size=20, weight="bold")).grid(row=0, column=0, sticky="w", padx=6, pady=(0, 4))
-        tabs = ctk.CTkTabview(self)
-        tabs.grid(row=1, column=0, sticky="nsew")
+        self.grid_rowconfigure(0, weight=1)
+        tabs = ui_theme.make_tabview(self)
+        tabs.grid(row=0, column=0, sticky="nsew")
         builders = [
             ("Proctor Actions", ProctorActionsTab),
             ("Reviews", ReviewsTab),
@@ -1187,7 +1180,7 @@ class ModuleFrame(ctk.CTkFrame):
             page.grid_columnconfigure(0, weight=1)
             page.grid_rowconfigure(0, weight=1)
             self.tabs[name] = cls(page)
-            self.tabs[name].grid(row=0, column=0, sticky="nsew")
+            self.tabs[name].grid(row=0, column=0, sticky="nsew", padx=8, pady=8)
         tabs.configure(command=lambda: self._on_tab(tabs.get()))
 
     def _on_tab(self, name):
@@ -1198,10 +1191,12 @@ class ModuleFrame(ctk.CTkFrame):
 
 
 if __name__ == "__main__":
+    ui_theme.init_theme()
     app = ctk.CTk()
+    app.configure(fg_color=C.APP_BG)
     app.title("MERSAD - " + MODULE_TITLE)
-    app.geometry("1300x760")
+    app.geometry("1340x780")
     app.grid_columnconfigure(0, weight=1)
     app.grid_rowconfigure(0, weight=1)
-    ModuleFrame(app).grid(row=0, column=0, sticky="nsew", padx=10, pady=10)
+    ModuleFrame(app).grid(row=0, column=0, sticky="nsew", padx=14, pady=14)
     app.mainloop()
