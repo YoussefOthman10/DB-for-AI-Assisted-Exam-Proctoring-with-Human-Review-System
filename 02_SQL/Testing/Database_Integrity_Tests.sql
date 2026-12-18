@@ -143,5 +143,140 @@ SELECT 'Orphan check (expect 0)' AS test,
 GO
 
 PRINT '===== [M2] Monitoring tables: appended by Member 2 =====';
-PRINT '===== [M3] Integrity tables: appended by Member 3 =====';
+PRINT '===== [M3] Integrity tables (Lab 6 DML & SELECT checks) =====';
+GO
+
+/* ---- Negative DML tests (expected to FAIL with constraint errors) ---- */
+
+-- T16 UNIQUE violation: duplicate AcademicIntegrityCommittee.name
+INSERT INTO AcademicIntegrityCommittee (name)
+VALUES (N'Engineering & Computing Integrity Committee');
+GO
+
+-- T17 UNIQUE violation (1:1): Review.event_id already reviewed
+INSERT INTO Review (event_id, reviewer_id, review_time, decision)
+VALUES (1, 2, '2026-12-12 12:00', 'No Issue');
+GO
+
+-- T18 UNIQUE violation (1:1): StudentResponse.case_id already exists
+INSERT INTO StudentResponse (case_id, response_text)
+VALUES (1, N'Duplicate student response');
+GO
+
+-- T19 UNIQUE violation (1:0..1): Appeal.case_id already exists
+INSERT INTO Appeal (case_id, appeal_date, appeal_reason)
+VALUES (1, '2026-12-12 12:00', N'Second appeal for same case');
+GO
+
+-- T20 UNIQUE violation (1:0..1): CommitteeDecision.case_id already exists
+INSERT INTO CommitteeDecision (case_id, decision_date, decision_outcome)
+VALUES (1, '2026-12-12 12:00', 'No Violation');
+GO
+
+-- T21 FOREIGN KEY violation: ProctorAction referencing nonexistent AIEvent
+INSERT INTO ProctorAction (event_id, proctor_id, action_type, action_time)
+VALUES (99999, 1, 'Warning', '2026-12-12 12:00');
+GO
+
+-- T22 FOREIGN KEY violation on DELETE: IntegrityCase 1 has child rows
+DELETE FROM IntegrityCase WHERE case_id = 1;
+GO
+
+-- T23 NOT NULL violation: Reviewer.name cannot be NULL
+INSERT INTO Reviewer (name) VALUES (NULL);
+GO
+
+-- T24 CHECK violation (BR-12): response_due_date before opened_date
+INSERT INTO IntegrityCase (student_id, exam_id, review_id, committee_id, opened_date, response_due_date)
+VALUES (1, 1, 2, 1, '2026-12-15 10:00', '2026-12-10 10:00');
+GO
+
+-- T25 CHECK violation: invalid Review.decision
+UPDATE Review SET decision = 'Guilty' WHERE review_id = 1;
+GO
+
+-- T26 CHECK violation: invalid ProctorAction.action_type
+INSERT INTO ProctorAction (event_id, proctor_id, action_type, action_time)
+VALUES (1, 1, 'Expulsion', '2026-12-12 12:00');
+GO
+
+-- T27 CHECK violation: invalid CommitteeDecision.decision_outcome
+UPDATE CommitteeDecision SET decision_outcome = 'Expelled' WHERE decision_id = 1;
+GO
+
+/* ---- Positive DML + DEFAULT + cleanup cycle (leaves sample data clean) ---- */
+
+-- T28 INSERT with column list (uses DEFAULT case_status = 'Open'), SELECT, UPDATE, DELETE
+INSERT INTO IntegrityCase (student_id, exam_id, review_id, committee_id, opened_date, response_due_date)
+VALUES (2, 1, 2, 1, '2026-12-18 10:00', '2026-12-25 10:00');
+
+SELECT case_id, student_id, exam_id, review_id, case_status, opened_date, response_due_date, recording_deletion_date
+FROM IntegrityCase
+WHERE student_id = 2 AND review_id = 2 AND recording_deletion_date IS NULL;
+
+UPDATE IntegrityCase
+SET case_status = 'Under Review'
+WHERE student_id = 2 AND review_id = 2;
+
+SELECT case_id, case_status
+FROM IntegrityCase
+WHERE student_id = 2 AND review_id = 2;
+
+DELETE FROM IntegrityCase
+WHERE student_id = 2 AND review_id = 2;
+GO
+
+/* ---- Orphan checks using Lab 6 EXCEPT (all should return 0 rows) ---- */
+
+-- T29a ProctorAction FK check against AIEvent and Proctor
+SELECT event_id FROM ProctorAction
+EXCEPT
+SELECT event_id FROM AIEvent;
+
+SELECT proctor_id FROM ProctorAction
+EXCEPT
+SELECT proctor_id FROM Proctor;
+
+-- T29b Review FK check against AIEvent and Reviewer
+SELECT event_id FROM Review
+EXCEPT
+SELECT event_id FROM AIEvent;
+
+SELECT reviewer_id FROM Review
+EXCEPT
+SELECT reviewer_id FROM Reviewer;
+
+-- T29c IntegrityCase FK check against Student, Exam, Review, AcademicIntegrityCommittee
+SELECT student_id FROM IntegrityCase
+EXCEPT
+SELECT student_id FROM Student;
+
+SELECT exam_id FROM IntegrityCase
+EXCEPT
+SELECT exam_id FROM Exam;
+
+SELECT review_id FROM IntegrityCase
+EXCEPT
+SELECT review_id FROM Review;
+
+SELECT committee_id FROM IntegrityCase
+EXCEPT
+SELECT committee_id FROM AcademicIntegrityCommittee;
+
+-- T29d Child tables FK check against IntegrityCase
+SELECT case_id FROM StudentResponse
+EXCEPT
+SELECT case_id FROM IntegrityCase;
+
+SELECT case_id FROM Appeal
+EXCEPT
+SELECT case_id FROM IntegrityCase;
+
+SELECT case_id FROM CaseNotification
+EXCEPT
+SELECT case_id FROM IntegrityCase;
+
+SELECT case_id FROM CommitteeDecision
+EXCEPT
+SELECT case_id FROM IntegrityCase;
 GO

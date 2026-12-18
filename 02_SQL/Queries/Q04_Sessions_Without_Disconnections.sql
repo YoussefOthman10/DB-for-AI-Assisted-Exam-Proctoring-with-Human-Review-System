@@ -16,6 +16,5 @@ WHERE NOT EXISTS (
     SELECT 1
     FROM Disconnection d
     WHERE d.session_id = es.session_id
-)
-ORDER BY es.session_id;
+);
 GO

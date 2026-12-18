@@ -1,5 +1,4 @@
 
-
 USE MERSAD_DB;
 GO
 
@@ -23,6 +22,5 @@ FROM IntegrityCase ic,
      Review r,
      AcademicIntegrityCommittee aic
 WHERE ic.review_id    = r.review_id
-  AND ic.committee_id = aic.committee_id
-ORDER BY ic.case_id;
+  AND ic.committee_id = aic.committee_id;
 GO
