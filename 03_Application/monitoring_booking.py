@@ -37,6 +37,9 @@ except ImportError:
     class _DbError(Exception):
         pass
 
+import ui_theme
+from ui_theme import C
+
 MODULE_TITLE = "Monitoring & Bookings"
 
 BOOKING_STATUSES = ("Pending", "Confirmed", "Cancelled", "Attended")
@@ -79,21 +82,15 @@ class MonitoringBookingFrame(ctk.CTkFrame):
         get_connection: Optional[Callable[[], pyodbc.Connection]] = None,
         **kwargs: Any,
     ) -> None:
+        kwargs.setdefault("fg_color", "transparent")
         super().__init__(master, **kwargs)
         self.get_connection = get_connection or _default_get_connection
 
         self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(1, weight=1)
+        self.grid_rowconfigure(0, weight=1)
 
-        header = ctk.CTkLabel(
-            self,
-            text="Member 2: Monitoring & Testing Center Management",
-            font=ctk.CTkFont(size=20, weight="bold"),
-        )
-        header.grid(row=0, column=0, padx=16, pady=(12, 6), sticky="w")
-
-        self.tabs = ctk.CTkTabview(self)
-        self.tabs.grid(row=1, column=0, padx=16, pady=(0, 14), sticky="nsew")
+        self.tabs = ui_theme.make_tabview(self)
+        self.tabs.grid(row=0, column=0, sticky="nsew")
 
         self.tab_centers = self.tabs.add("Testing Centers")
         self.tab_bookings = self.tabs.add("Bookings")
@@ -104,6 +101,12 @@ class MonitoringBookingFrame(ctk.CTkFrame):
         self._build_bookings_tab()
         self._build_checks_tab()
         self._build_monitoring_tab()
+
+        # Populate initial views so tabs open with live records
+        self.load_centers()
+        self.load_bookings_joined()
+        self.load_checks()
+        self._view_verifications()
 
     # ------------------------------------------------------------------
     # Database helpers (parameterized queries + commit/rollback)
@@ -123,7 +126,7 @@ class MonitoringBookingFrame(ctk.CTkFrame):
             rows = [tuple(r) for r in cur.fetchall()]
             return columns, rows
         except (pyodbc.Error, _DbError) as exc:
-            messagebox.showerror("Database Query Error", str(exc))
+            ui_theme.show_error(self, str(exc), title="Database Query Error")
             return [], []
         finally:
             if conn is not None:
@@ -139,7 +142,7 @@ class MonitoringBookingFrame(ctk.CTkFrame):
             cur.execute(sql, params)
             affected = cur.rowcount
             conn.commit()
-            messagebox.showinfo("Success", f"{success_msg} (Rows affected: {affected})")
+            ui_theme.show_info(self, f"{success_msg} (Rows affected: {affected})", title="Success")
             return affected
         except (pyodbc.Error, _DbError) as exc:
             if conn is not None:
@@ -147,7 +150,7 @@ class MonitoringBookingFrame(ctk.CTkFrame):
                     conn.rollback()
                 except pyodbc.Error:
                     pass
-            messagebox.showerror("Database Write Error", str(exc))
+            ui_theme.show_error(self, str(exc), title="Database Write Error")
             return None
         finally:
             if conn is not None:
@@ -157,23 +160,38 @@ class MonitoringBookingFrame(ctk.CTkFrame):
     def _build_tree(
         parent: Any, columns: Sequence[str], height: int = 10
     ) -> ttk.Treeview:
-        container = ctk.CTkFrame(parent)
-        container.pack(fill="both", expand=True, padx=10, pady=8)
+        container = ui_theme.card_frame(parent)
+        container.pack(fill="both", expand=True, padx=10, pady=(4, 8))
 
+        ui_theme.apply_ttk_theme()
         tree = ttk.Treeview(
-            container, columns=columns, show="headings", height=height
+            container,
+            columns=columns,
+            show="headings",
+            height=height,
+            style="Mersad.Treeview",
+            selectmode="browse",
         )
-        vsb = ttk.Scrollbar(container, orient="vertical", command=tree.yview)
-        hsb = ttk.Scrollbar(container, orient="horizontal", command=tree.xview)
+        ui_theme.register_tree(tree)
+        vsb = ttk.Scrollbar(
+            container, orient="vertical", command=tree.yview, style="Mersad.Vertical.TScrollbar"
+        )
+        hsb = ttk.Scrollbar(
+            container, orient="horizontal", command=tree.xview, style="Mersad.Horizontal.TScrollbar"
+        )
         tree.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
 
         for col in columns:
             tree.heading(col, text=col)
             tree.column(col, width=130, anchor="w")
 
-        tree.grid(row=0, column=0, sticky="nsew")
-        vsb.grid(row=0, column=1, sticky="ns")
-        hsb.grid(row=1, column=0, sticky="ew")
+        tree.grid(row=0, column=0, sticky="nsew", padx=(8, 0), pady=(8, 0))
+        vsb.grid(row=0, column=1, sticky="ns", padx=(0, 6), pady=(8, 0))
+        hsb.grid(row=1, column=0, sticky="ew", padx=(8, 0))
+        footer = ctk.CTkFrame(container, fg_color="transparent")
+        footer.grid(row=2, column=0, columnspan=2, sticky="ew", padx=10, pady=(4, 8))
+        ui_theme.make_status_legend(footer).pack(side="right")
+
         container.grid_rowconfigure(0, weight=1)
         container.grid_columnconfigure(0, weight=1)
         return tree
@@ -190,16 +208,16 @@ class MonitoringBookingFrame(ctk.CTkFrame):
             for col in columns:
                 tree.heading(col, text=col)
                 tree.column(col, width=130, anchor="w")
-        for row in rows:
+        for idx, row in enumerate(rows):
             cleaned = ["" if val is None else str(val) for val in row]
-            tree.insert("", "end", values=cleaned)
+            tag = ui_theme.classify_row_tag(cleaned, idx)
+            tree.insert("", "end", values=cleaned, tags=(tag,))
 
-    @staticmethod
-    def _parse_positive_int(raw: str, field_name: str) -> Optional[int]:
+    def _parse_positive_int(self, raw: str, field_name: str) -> Optional[int]:
         text = raw.strip()
         if not text.isdigit() or int(text) <= 0:
-            messagebox.showwarning(
-                "Validation Error", f"{field_name} must be a positive integer."
+            ui_theme.show_warning(
+                self, f"{field_name} must be a positive integer.", title="Validation Error"
             )
             return None
         return int(text)
@@ -208,35 +226,37 @@ class MonitoringBookingFrame(ctk.CTkFrame):
     # Tab 1: Testing Centers (SELECT, INSERT, DELETE)
     # ------------------------------------------------------------------
     def _build_centers_tab(self) -> None:
-        form = ctk.CTkFrame(self.tab_centers)
-        form.pack(fill="x", padx=10, pady=8)
+        form = ui_theme.card_frame(self.tab_centers)
+        form.pack(fill="x", padx=10, pady=(8, 6))
 
-        ctk.CTkLabel(form, text="Center Name:").grid(row=0, column=0, padx=6, pady=6)
-        self.tc_name_entry = ctk.CTkEntry(form, width=220, placeholder_text="e.g. NIU Lab C")
-        self.tc_name_entry.grid(row=0, column=1, padx=6, pady=6)
+        ctk.CTkLabel(form, text="Center Name:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(
+            row=0, column=0, padx=(12, 6), pady=8, sticky="w"
+        )
+        self.tc_name_entry = ui_theme.make_entry(form, width=220, placeholder_text="e.g. NIU Lab C")
+        self.tc_name_entry.grid(row=0, column=1, padx=6, pady=8)
 
-        ctk.CTkLabel(form, text="Location:").grid(row=0, column=2, padx=6, pady=6)
-        self.tc_loc_entry = ctk.CTkEntry(form, width=260, placeholder_text="Building / Room")
-        self.tc_loc_entry.grid(row=0, column=3, padx=6, pady=6)
+        ctk.CTkLabel(form, text="Location:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(
+            row=0, column=2, padx=(12, 6), pady=8, sticky="w"
+        )
+        self.tc_loc_entry = ui_theme.make_entry(form, width=260, placeholder_text="Building / Room")
+        self.tc_loc_entry.grid(row=0, column=3, padx=6, pady=8)
 
-        ctk.CTkButton(form, text="Add Center (INSERT)", command=self._insert_center).grid(
-            row=0, column=4, padx=6, pady=6
+        ui_theme.make_button(form, "Add Center (INSERT)", self._insert_center, variant="primary").grid(
+            row=0, column=4, padx=10, pady=8
         )
 
-        ctk.CTkLabel(form, text="Delete Center ID:").grid(row=1, column=0, padx=6, pady=6)
-        self.tc_delete_id = ctk.CTkEntry(form, width=120, placeholder_text="center_id")
-        self.tc_delete_id.grid(row=1, column=1, padx=6, pady=6, sticky="w")
+        ctk.CTkLabel(form, text="Delete Center ID:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(
+            row=1, column=0, padx=(12, 6), pady=(0, 10), sticky="w"
+        )
+        self.tc_delete_id = ui_theme.make_entry(form, width=120, placeholder_text="center_id")
+        self.tc_delete_id.grid(row=1, column=1, padx=6, pady=(0, 10), sticky="w")
 
-        ctk.CTkButton(
-            form,
-            text="Delete Center (DELETE)",
-            fg_color="#B23B3B",
-            hover_color="#8E2D2D",
-            command=self._delete_center,
-        ).grid(row=1, column=2, padx=6, pady=6, sticky="w")
+        ui_theme.make_button(form, "Delete Center (DELETE)", self._delete_center, variant="danger").grid(
+            row=1, column=2, padx=6, pady=(0, 10), sticky="w"
+        )
 
-        ctk.CTkButton(form, text="Refresh List (SELECT)", command=self.load_centers).grid(
-            row=1, column=4, padx=6, pady=6
+        ui_theme.make_button(form, "Refresh List (SELECT)", self.load_centers, variant="secondary").grid(
+            row=1, column=4, padx=10, pady=(0, 10)
         )
 
         self.centers_tree = self._build_tree(
@@ -253,7 +273,7 @@ class MonitoringBookingFrame(ctk.CTkFrame):
         name = self.tc_name_entry.get().strip()
         location = self.tc_loc_entry.get().strip()
         if not name or not location:
-            messagebox.showwarning("Validation Error", "Center name and location are required.")
+            ui_theme.show_warning(self, "Center name and location are required.", title="Validation Error")
             return
         affected = self._execute_write(
             "INSERT INTO dbo.TestingCenter (name, location) VALUES (?, ?);",
@@ -269,9 +289,10 @@ class MonitoringBookingFrame(ctk.CTkFrame):
         cid = self._parse_positive_int(self.tc_delete_id.get(), "Center ID")
         if cid is None:
             return
-        if not messagebox.askyesno(
-            "Confirm Delete",
+        if not ui_theme.ask_yes_no(
+            self,
             f"Delete TestingCenter where center_id = {cid}?\n(Fails safely if bookings reference it.)",
+            title="Confirm Delete",
         ):
             return
         affected = self._execute_write(
@@ -280,7 +301,7 @@ class MonitoringBookingFrame(ctk.CTkFrame):
             f"Deleted TestingCenter {cid}.",
         )
         if affected == 0:
-            messagebox.showinfo("Not Found", f"No TestingCenter found with center_id = {cid}.")
+            ui_theme.show_info(self, f"No TestingCenter found with center_id = {cid}.", title="Not Found")
         if affected is not None:
             self.load_centers()
 
@@ -288,56 +309,50 @@ class MonitoringBookingFrame(ctk.CTkFrame):
     # Tab 2: Testing Center Bookings (SELECT, JOIN, INSERT, DELETE)
     # ------------------------------------------------------------------
     def _build_bookings_tab(self) -> None:
-        form = ctk.CTkFrame(self.tab_bookings)
-        form.pack(fill="x", padx=10, pady=8)
+        form = ui_theme.card_frame(self.tab_bookings)
+        form.pack(fill="x", padx=10, pady=(8, 6))
 
-        ctk.CTkLabel(form, text="Student ID:").grid(row=0, column=0, padx=5, pady=5)
-        self.bk_student_id = ctk.CTkEntry(form, width=90)
-        self.bk_student_id.grid(row=0, column=1, padx=5, pady=5)
+        ctk.CTkLabel(form, text="Student ID:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(row=0, column=0, padx=(12, 5), pady=6)
+        self.bk_student_id = ui_theme.make_entry(form, width=90)
+        self.bk_student_id.grid(row=0, column=1, padx=5, pady=6)
 
-        ctk.CTkLabel(form, text="Exam ID:").grid(row=0, column=2, padx=5, pady=5)
-        self.bk_exam_id = ctk.CTkEntry(form, width=90)
-        self.bk_exam_id.grid(row=0, column=3, padx=5, pady=5)
+        ctk.CTkLabel(form, text="Exam ID:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(row=0, column=2, padx=5, pady=6)
+        self.bk_exam_id = ui_theme.make_entry(form, width=90)
+        self.bk_exam_id.grid(row=0, column=3, padx=5, pady=6)
 
-        ctk.CTkLabel(form, text="Center ID:").grid(row=0, column=4, padx=5, pady=5)
-        self.bk_center_id = ctk.CTkEntry(form, width=90)
-        self.bk_center_id.grid(row=0, column=5, padx=5, pady=5)
+        ctk.CTkLabel(form, text="Center ID:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(row=0, column=4, padx=5, pady=6)
+        self.bk_center_id = ui_theme.make_entry(form, width=90)
+        self.bk_center_id.grid(row=0, column=5, padx=5, pady=6)
 
-        ctk.CTkLabel(form, text="Seat #:").grid(row=0, column=6, padx=5, pady=5)
-        self.bk_seat = ctk.CTkEntry(form, width=90, placeholder_text="A-05")
-        self.bk_seat.grid(row=0, column=7, padx=5, pady=5)
+        ctk.CTkLabel(form, text="Seat #:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(row=0, column=6, padx=5, pady=6)
+        self.bk_seat = ui_theme.make_entry(form, width=90, placeholder_text="A-05")
+        self.bk_seat.grid(row=0, column=7, padx=(5, 12), pady=6)
 
-        ctk.CTkLabel(form, text="Status:").grid(row=1, column=0, padx=5, pady=5)
-        self.bk_status = ctk.CTkOptionMenu(form, values=list(BOOKING_STATUSES))
+        ctk.CTkLabel(form, text="Status:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(row=1, column=0, padx=(12, 5), pady=(2, 10))
+        self.bk_status = ui_theme.make_option_menu(form, list(BOOKING_STATUSES))
         self.bk_status.set("Pending")
-        self.bk_status.grid(row=1, column=1, columnspan=2, padx=5, pady=5, sticky="w")
+        self.bk_status.grid(row=1, column=1, columnspan=2, padx=5, pady=(2, 10), sticky="w")
 
-        ctk.CTkButton(form, text="Create Booking (INSERT)", command=self._insert_booking).grid(
-            row=1, column=3, columnspan=2, padx=5, pady=5
+        ui_theme.make_button(form, "Create Booking (INSERT)", self._insert_booking, variant="primary").grid(
+            row=1, column=3, columnspan=2, padx=5, pady=(2, 10)
         )
 
-        ctk.CTkLabel(form, text="Delete Booking ID:").grid(row=1, column=5, padx=5, pady=5)
-        self.bk_delete_id = ctk.CTkEntry(form, width=90)
-        self.bk_delete_id.grid(row=1, column=6, padx=5, pady=5)
+        ctk.CTkLabel(form, text="Delete Booking ID:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(row=1, column=5, padx=5, pady=(2, 10))
+        self.bk_delete_id = ui_theme.make_entry(form, width=90)
+        self.bk_delete_id.grid(row=1, column=6, padx=5, pady=(2, 10))
 
-        ctk.CTkButton(
-            form,
-            text="Delete Booking (DELETE)",
-            fg_color="#B23B3B",
-            hover_color="#8E2D2D",
-            command=self._delete_booking,
-        ).grid(row=1, column=7, padx=5, pady=5)
-
-        btns = ctk.CTkFrame(self.tab_bookings)
-        btns.pack(fill="x", padx=10, pady=(0, 4))
-        ctk.CTkButton(btns, text="Raw Bookings (SELECT)", command=self.load_bookings_raw).pack(
-            side="left", padx=6, pady=4
+        ui_theme.make_button(form, "Delete Booking (DELETE)", self._delete_booking, variant="danger").grid(
+            row=1, column=7, padx=(5, 12), pady=(2, 10)
         )
-        ctk.CTkButton(
-            btns,
-            text="Booking Details (5-Table JOIN)",
-            command=self.load_bookings_joined,
-        ).pack(side="left", padx=6, pady=4)
+
+        btns = ui_theme.card_frame(self.tab_bookings)
+        btns.pack(fill="x", padx=10, pady=(0, 6))
+        ui_theme.make_button(btns, "Raw Bookings (SELECT)", self.load_bookings_raw, variant="secondary").pack(
+            side="left", padx=(10, 6), pady=8
+        )
+        ui_theme.make_button(btns, "Booking Details (5-Table JOIN)", self.load_bookings_joined, variant="accent").pack(
+            side="left", padx=6, pady=8
+        )
 
         self.bookings_tree = self._build_tree(
             self.tab_bookings,
@@ -388,7 +403,7 @@ class MonitoringBookingFrame(ctk.CTkFrame):
         if sid is None or eid is None or cid is None:
             return
         if not seat:
-            messagebox.showwarning("Validation Error", "Seat number is required.")
+            ui_theme.show_warning(self, "Seat number is required.", title="Validation Error")
             return
         affected = self._execute_write(
             """
@@ -407,8 +422,8 @@ class MonitoringBookingFrame(ctk.CTkFrame):
         bid = self._parse_positive_int(self.bk_delete_id.get(), "Booking ID")
         if bid is None:
             return
-        if not messagebox.askyesno(
-            "Confirm Delete", f"Delete TestingCenterBooking where booking_id = {bid}?"
+        if not ui_theme.ask_yes_no(
+            self, f"Delete TestingCenterBooking where booking_id = {bid}?", title="Confirm Delete"
         ):
             return
         affected = self._execute_write(
@@ -417,7 +432,7 @@ class MonitoringBookingFrame(ctk.CTkFrame):
             f"Deleted TestingCenterBooking {bid}.",
         )
         if affected == 0:
-            messagebox.showinfo("Not Found", f"No booking found with booking_id = {bid}.")
+            ui_theme.show_info(self, f"No booking found with booking_id = {bid}.", title="Not Found")
         if affected is not None:
             self.load_bookings_joined()
 
@@ -425,52 +440,50 @@ class MonitoringBookingFrame(ctk.CTkFrame):
     # Tab 3: System Checks (SELECT/JOIN, INSERT, DELETE)
     # ------------------------------------------------------------------
     def _build_checks_tab(self) -> None:
-        form = ctk.CTkFrame(self.tab_checks)
-        form.pack(fill="x", padx=10, pady=8)
+        form = ui_theme.card_frame(self.tab_checks)
+        form.pack(fill="x", padx=10, pady=(8, 6))
 
-        ctk.CTkLabel(form, text="Session ID:").grid(row=0, column=0, padx=5, pady=5)
-        self.sc_session_id = ctk.CTkEntry(form, width=90)
-        self.sc_session_id.grid(row=0, column=1, padx=5, pady=5)
+        ctk.CTkLabel(form, text="Session ID:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(row=0, column=0, padx=(12, 5), pady=6)
+        self.sc_session_id = ui_theme.make_entry(form, width=90)
+        self.sc_session_id.grid(row=0, column=1, padx=5, pady=6)
 
-        ctk.CTkLabel(form, text="Camera:").grid(row=0, column=2, padx=5, pady=5)
-        self.sc_cam = ctk.CTkOptionMenu(form, values=list(CAM_MIC_STATUSES))
-        self.sc_cam.grid(row=0, column=3, padx=5, pady=5)
+        ctk.CTkLabel(form, text="Camera:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(row=0, column=2, padx=5, pady=6)
+        self.sc_cam = ui_theme.make_option_menu(form, list(CAM_MIC_STATUSES))
+        self.sc_cam.grid(row=0, column=3, padx=5, pady=6)
 
-        ctk.CTkLabel(form, text="Mic:").grid(row=0, column=4, padx=5, pady=5)
-        self.sc_mic = ctk.CTkOptionMenu(form, values=list(CAM_MIC_STATUSES))
-        self.sc_mic.grid(row=0, column=5, padx=5, pady=5)
+        ctk.CTkLabel(form, text="Mic:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(row=0, column=4, padx=5, pady=6)
+        self.sc_mic = ui_theme.make_option_menu(form, list(CAM_MIC_STATUSES))
+        self.sc_mic.grid(row=0, column=5, padx=5, pady=6)
 
-        ctk.CTkLabel(form, text="Browser:").grid(row=1, column=0, padx=5, pady=5)
-        self.sc_browser = ctk.CTkOptionMenu(form, values=list(BROWSER_STATUSES))
-        self.sc_browser.grid(row=1, column=1, padx=5, pady=5)
+        ctk.CTkLabel(form, text="Browser:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(row=1, column=0, padx=(12, 5), pady=(2, 10))
+        self.sc_browser = ui_theme.make_option_menu(form, list(BROWSER_STATUSES))
+        self.sc_browser.grid(row=1, column=1, padx=5, pady=(2, 10))
 
-        ctk.CTkLabel(form, text="Network:").grid(row=1, column=2, padx=5, pady=5)
-        self.sc_net = ctk.CTkOptionMenu(form, values=list(NETWORK_STATUSES))
-        self.sc_net.grid(row=1, column=3, padx=5, pady=5)
+        ctk.CTkLabel(form, text="Network:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(row=1, column=2, padx=5, pady=(2, 10))
+        self.sc_net = ui_theme.make_option_menu(form, list(NETWORK_STATUSES))
+        self.sc_net.grid(row=1, column=3, padx=5, pady=(2, 10))
 
-        ctk.CTkLabel(form, text="Overall:").grid(row=1, column=4, padx=5, pady=5)
-        self.sc_overall = ctk.CTkOptionMenu(form, values=list(OVERALL_RESULTS))
-        self.sc_overall.grid(row=1, column=5, padx=5, pady=5)
+        ctk.CTkLabel(form, text="Overall:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).grid(row=1, column=4, padx=5, pady=(2, 10))
+        self.sc_overall = ui_theme.make_option_menu(form, list(OVERALL_RESULTS))
+        self.sc_overall.grid(row=1, column=5, padx=5, pady=(2, 10))
 
-        ctk.CTkButton(form, text="Log Check (INSERT)", command=self._insert_check).grid(
-            row=0, column=6, padx=6, pady=5
+        ui_theme.make_button(form, "Log Check (INSERT)", self._insert_check, variant="primary").grid(
+            row=0, column=6, padx=10, pady=6
         )
 
-        del_frame = ctk.CTkFrame(self.tab_checks)
-        del_frame.pack(fill="x", padx=10, pady=(0, 4))
-        ctk.CTkLabel(del_frame, text="Delete Check ID:").pack(side="left", padx=6)
-        self.sc_delete_id = ctk.CTkEntry(del_frame, width=90)
-        self.sc_delete_id.pack(side="left", padx=6)
-        ctk.CTkButton(
-            del_frame,
-            text="Delete Check (DELETE)",
-            fg_color="#B23B3B",
-            hover_color="#8E2D2D",
-            command=self._delete_check,
-        ).pack(side="left", padx=6)
-        ctk.CTkButton(
-            del_frame, text="Load Checks (JOIN)", command=self.load_checks
-        ).pack(side="right", padx=6)
+        del_frame = ui_theme.card_frame(self.tab_checks)
+        del_frame.pack(fill="x", padx=10, pady=(0, 6))
+        ctk.CTkLabel(del_frame, text="Delete Check ID:", font=ui_theme.font_body(), text_color=C.TEXT_SEC).pack(
+            side="left", padx=(12, 6), pady=8
+        )
+        self.sc_delete_id = ui_theme.make_entry(del_frame, width=90)
+        self.sc_delete_id.pack(side="left", padx=6, pady=8)
+        ui_theme.make_button(del_frame, "Delete Check (DELETE)", self._delete_check, variant="danger").pack(
+            side="left", padx=6, pady=8
+        )
+        ui_theme.make_button(del_frame, "Load Checks (JOIN)", self.load_checks, variant="accent").pack(
+            side="right", padx=10, pady=8
+        )
 
         self.checks_tree = self._build_tree(
             self.tab_checks,
@@ -526,8 +539,8 @@ class MonitoringBookingFrame(ctk.CTkFrame):
         cid = self._parse_positive_int(self.sc_delete_id.get(), "Check ID")
         if cid is None:
             return
-        if not messagebox.askyesno(
-            "Confirm Delete", f"Delete SystemCheck where check_id = {cid}?"
+        if not ui_theme.ask_yes_no(
+            self, f"Delete SystemCheck where check_id = {cid}?", title="Confirm Delete"
         ):
             return
         affected = self._execute_write(
@@ -536,7 +549,7 @@ class MonitoringBookingFrame(ctk.CTkFrame):
             f"Deleted SystemCheck {cid}.",
         )
         if affected == 0:
-            messagebox.showinfo("Not Found", f"No SystemCheck found with check_id = {cid}.")
+            ui_theme.show_info(self, f"No SystemCheck found with check_id = {cid}.", title="Not Found")
         if affected is not None:
             self.load_checks()
 
@@ -544,27 +557,43 @@ class MonitoringBookingFrame(ctk.CTkFrame):
     # Tab 4: Exam Monitoring Views & Member 2 Queries (Q01-Q03)
     # ------------------------------------------------------------------
     def _build_monitoring_tab(self) -> None:
-        bar = ctk.CTkFrame(self.tab_monitoring)
-        bar.pack(fill="x", padx=10, pady=8)
+        bar = ui_theme.card_frame(self.tab_monitoring)
+        bar.pack(fill="x", padx=10, pady=(8, 6))
 
-        buttons = [
+        row1 = ctk.CTkFrame(bar, fg_color="transparent")
+        row1.pack(fill="x", padx=10, pady=(8, 4))
+        ctk.CTkLabel(row1, text="Monitoring Views:", font=ui_theme.font_bold(), text_color=C.TEXT_SEC).pack(
+            side="left", padx=(0, 8)
+        )
+        for text, cmd in [
             ("Identity Verifications", self._view_verifications),
             ("Disconnections (Derived Min)", self._view_disconnections),
             ("Recordings (URIs)", self._view_recordings),
             ("AI Events (Flags Only)", self._view_ai_events),
-            ("Run Q01", self._run_q01),
-            ("Run Q02", self._run_q02),
-            ("Run Q03", self._run_q03),
-        ]
-        for text, cmd in buttons:
-            ctk.CTkButton(bar, text=text, width=130, command=cmd).pack(
-                side="left", padx=4, pady=6
+        ]:
+            ui_theme.make_button(row1, text, cmd, variant="secondary", width=155, height=30).pack(
+                side="left", padx=4
+            )
+
+        row2 = ctk.CTkFrame(bar, fg_color="transparent")
+        row2.pack(fill="x", padx=10, pady=(2, 8))
+        ctk.CTkLabel(row2, text="Mandatory SQL:", font=ui_theme.font_bold(), text_color=C.TEXT_SEC).pack(
+            side="left", padx=(0, 8)
+        )
+        for text, cmd, variant in [
+            ("Run Q01: Check Summary", self._run_q01, "primary"),
+            ("Run Q02: Disconnections", self._run_q02, "primary"),
+            ("Run Q03: Long Sessions", self._run_q03, "accent"),
+        ]:
+            ui_theme.make_button(row2, text, cmd, variant=variant, width=170, height=30).pack(
+                side="left", padx=4
             )
 
         note = ctk.CTkLabel(
             self.tab_monitoring,
             text="Governance Note: AI events are evidence flags for human review only — AI never stops exams or decides misconduct.",
-            text_color="#9AA5B1",
+            font=ui_theme.font_small(),
+            text_color=C.TEXT_MUTED,
         )
         note.pack(anchor="w", padx=12, pady=(0, 4))
 
@@ -716,13 +745,13 @@ ModuleFrame = MonitoringBookingFrame
 
 def main() -> None:
     """Standalone launcher for Member 2 module verification."""
-    ctk.set_appearance_mode("System")
-    ctk.set_default_color_theme("blue")
+    ui_theme.init_theme()
     app = ctk.CTk()
+    app.configure(fg_color=C.APP_BG)
     app.title("MERSAD — Member 2 Monitoring & Testing Center Module")
-    app.geometry("1120x680")
+    app.geometry("1180x720")
     frame = MonitoringBookingFrame(app)
-    frame.pack(fill="both", expand=True)
+    frame.pack(fill="both", expand=True, padx=14, pady=14)
     app.mainloop()
 
 

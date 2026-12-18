@@ -20,12 +20,14 @@ imported by the other modules:  from student_exam_management import DataTable
 """
 
 from datetime import datetime
-from tkinter import messagebox, ttk
+from tkinter import ttk
 
 import customtkinter as ctk
 
 import db_connection
 from db_connection import DatabaseError
+import ui_theme
+from ui_theme import C
 
 MODULE_TITLE = "Students & Exams"
 
@@ -38,15 +40,15 @@ PROCTORING_LEVELS = ["1", "2", "3"]
 # Shared helpers
 # =============================================================================
 def show_error(parent, message, title="Error"):
-    messagebox.showerror(title, message, parent=parent)
+    ui_theme.show_error(parent, message, title=title)
 
 
 def show_info(parent, message, title="Done"):
-    messagebox.showinfo(title, message, parent=parent)
+    ui_theme.show_info(parent, message, title=title)
 
 
 def ask_yes_no(parent, message, title="Confirm"):
-    return messagebox.askyesno(title, message, parent=parent)
+    return ui_theme.ask_yes_no(parent, message, title=title)
 
 
 class ValidationError(Exception):
@@ -117,25 +119,44 @@ def id_from_choice(choice, field):
 
 
 class DataTable(ctk.CTkFrame):
-    """ttk.Treeview with scrollbars that loads (columns, rows) from fetch_all."""
+    """Themed ttk.Treeview card with scrollbars and status-aware row tags."""
 
     def __init__(self, master, on_select=None, height=12):
-        super().__init__(master)
+        super().__init__(
+            master,
+            fg_color=C.CARD_BG,
+            border_width=1,
+            border_color=C.BORDER_CARD,
+            corner_radius=12,
+        )
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
-        style = ttk.Style()
-        style.configure("Mersad.Treeview", rowheight=26, font=("Segoe UI", 10))
-        style.configure("Mersad.Treeview.Heading", font=("Segoe UI", 10, "bold"))
-        self.tree = ttk.Treeview(self, show="headings", height=height, style="Mersad.Treeview",
-                                 selectmode="browse")
-        ysb = ttk.Scrollbar(self, orient="vertical", command=self.tree.yview)
-        xsb = ttk.Scrollbar(self, orient="horizontal", command=self.tree.xview)
+
+        ui_theme.apply_ttk_theme()
+        self.tree = ttk.Treeview(
+            self, show="headings", height=height, style="Mersad.Treeview", selectmode="browse"
+        )
+        ui_theme.register_tree(self.tree)
+
+        ysb = ttk.Scrollbar(
+            self, orient="vertical", command=self.tree.yview, style="Mersad.Vertical.TScrollbar"
+        )
+        xsb = ttk.Scrollbar(
+            self, orient="horizontal", command=self.tree.xview, style="Mersad.Horizontal.TScrollbar"
+        )
         self.tree.configure(yscrollcommand=ysb.set, xscrollcommand=xsb.set)
-        self.tree.grid(row=0, column=0, sticky="nsew")
-        ysb.grid(row=0, column=1, sticky="ns")
-        xsb.grid(row=1, column=0, sticky="ew")
-        self.count_label = ctk.CTkLabel(self, text="", font=ctk.CTkFont(size=11))
-        self.count_label.grid(row=2, column=0, sticky="w", padx=4)
+        self.tree.grid(row=0, column=0, sticky="nsew", padx=(8, 0), pady=(8, 0))
+        ysb.grid(row=0, column=1, sticky="ns", padx=(0, 6), pady=(8, 0))
+        xsb.grid(row=1, column=0, sticky="ew", padx=(8, 0))
+
+        footer = ctk.CTkFrame(self, fg_color="transparent")
+        footer.grid(row=2, column=0, columnspan=2, sticky="ew", padx=10, pady=(4, 8))
+        self.count_label = ctk.CTkLabel(
+            footer, text="", font=ui_theme.font_small(), text_color=C.TEXT_MUTED
+        )
+        self.count_label.pack(side="left")
+        ui_theme.make_status_legend(footer).pack(side="right")
+
         self.columns = []
         if on_select:
             self.tree.bind("<<TreeviewSelect>>", lambda _e: on_select(self.selected()))
@@ -146,10 +167,15 @@ class DataTable(ctk.CTkFrame):
         self.tree["columns"] = self.columns
         for col in self.columns:
             self.tree.heading(col, text=col)
-            width = max(70, min(260, 9 * max([len(col)] + [len(_fmt(r[self.columns.index(col)])) for r in rows[:50]])))
+            width = max(
+                75,
+                min(260, 9 * max([len(col)] + [len(_fmt(r[self.columns.index(col)])) for r in rows[:50]])),
+            )
             self.tree.column(col, width=width, anchor="w", stretch=True)
-        for row in rows:
-            self.tree.insert("", "end", values=[_fmt(v) for v in row])
+        for idx, row in enumerate(rows):
+            vals = [_fmt(v) for v in row]
+            tag = ui_theme.classify_row_tag(vals, idx)
+            self.tree.insert("", "end", values=vals, tags=(tag,))
         self.count_label.configure(text=f"{len(rows)} row(s)")
 
     def selected(self):
@@ -160,17 +186,21 @@ class DataTable(ctk.CTkFrame):
         return dict(zip(self.columns, self.tree.item(sel[0], "values")))
 
 
-def _labeled_entry(parent, row, label, width=240, placeholder=""):
-    ctk.CTkLabel(parent, text=label, anchor="w").grid(row=row, column=0, sticky="w", padx=10, pady=4)
-    entry = ctk.CTkEntry(parent, width=width, placeholder_text=placeholder)
-    entry.grid(row=row, column=1, sticky="ew", padx=10, pady=4)
+def _labeled_entry(parent, row, label, width=230, placeholder=""):
+    ctk.CTkLabel(
+        parent, text=label, anchor="w", font=ui_theme.font_body(), text_color=C.TEXT_SEC
+    ).grid(row=row, column=0, sticky="w", padx=12, pady=5)
+    entry = ui_theme.make_entry(parent, width=width, placeholder_text=placeholder)
+    entry.grid(row=row, column=1, sticky="ew", padx=12, pady=5)
     return entry
 
 
-def _labeled_combo(parent, row, label, values, width=240):
-    ctk.CTkLabel(parent, text=label, anchor="w").grid(row=row, column=0, sticky="w", padx=10, pady=4)
-    combo = ctk.CTkComboBox(parent, values=values or [""], width=width, state="readonly")
-    combo.grid(row=row, column=1, sticky="ew", padx=10, pady=4)
+def _labeled_combo(parent, row, label, values, width=230):
+    ctk.CTkLabel(
+        parent, text=label, anchor="w", font=ui_theme.font_body(), text_color=C.TEXT_SEC
+    ).grid(row=row, column=0, sticky="w", padx=12, pady=5)
+    combo = ui_theme.make_combo(parent, values, width=width)
+    combo.grid(row=row, column=1, sticky="ew", padx=12, pady=5)
     return combo
 
 
@@ -184,8 +214,9 @@ def _set_entry(entry, value):
 
 
 def _form_title(parent, text):
-    ctk.CTkLabel(parent, text=text, font=ctk.CTkFont(size=16, weight="bold")).grid(
-        row=0, column=0, columnspan=2, sticky="w", padx=10, pady=(10, 6))
+    ctk.CTkLabel(
+        parent, text=text, font=ui_theme.font_section(), text_color=C.TEXT
+    ).grid(row=0, column=0, columnspan=2, sticky="w", padx=12, pady=(14, 8))
 
 
 # =============================================================================
@@ -197,34 +228,35 @@ class StudentsTab(ctk.CTkFrame):
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        form = ctk.CTkFrame(self)
-        form.grid(row=0, column=0, sticky="nsw", padx=(0, 10))
+        form = ui_theme.card_frame(self)
+        form.grid(row=0, column=0, sticky="nsw", padx=(0, 12), pady=4)
+        form.grid_columnconfigure(1, weight=1)
         _form_title(form, "Student")
         self.id_entry = _labeled_entry(form, 1, "Student ID")
-        self.id_entry.configure(state="disabled")
+        self.id_entry.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.name_entry = _labeled_entry(form, 2, "Name *", placeholder="e.g. Nour Hassan")
         self.photo_entry = _labeled_entry(form, 3, "Photo path", placeholder="photos/students/16.jpg")
         ctk.CTkLabel(form, text="Student ID is generated by the database.",
-                     font=ctk.CTkFont(size=11), text_color="gray").grid(row=4, column=0, columnspan=2, padx=10, sticky="w")
-        ctk.CTkButton(form, text="Add Student", command=self.insert_student).grid(
-            row=5, column=0, columnspan=2, sticky="ew", padx=10, pady=(14, 4))
-        ctk.CTkButton(form, text="Update Selected", command=self.update_student).grid(
-            row=6, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
-        ctk.CTkButton(form, text="Clear", fg_color="gray", command=self.clear).grid(
-            row=7, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
+                     font=ui_theme.font_small(), text_color=C.TEXT_MUTED).grid(row=4, column=0, columnspan=2, padx=12, sticky="w")
+        ui_theme.make_button(form, "Add Student", self.insert_student, variant="primary").grid(
+            row=5, column=0, columnspan=2, sticky="ew", padx=12, pady=(14, 4))
+        ui_theme.make_button(form, "Update Selected", self.update_student, variant="accent").grid(
+            row=6, column=0, columnspan=2, sticky="ew", padx=12, pady=4)
+        ui_theme.make_button(form, "Clear", self.clear, variant="secondary").grid(
+            row=7, column=0, columnspan=2, sticky="ew", padx=12, pady=(4, 14))
 
         right = ctk.CTkFrame(self, fg_color="transparent")
-        right.grid(row=0, column=1, sticky="nsew")
+        right.grid(row=0, column=1, sticky="nsew", pady=4)
         right.grid_columnconfigure(0, weight=1)
         right.grid_rowconfigure(1, weight=1)
-        bar = ctk.CTkFrame(right, fg_color="transparent")
-        bar.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        self.search = ctk.CTkEntry(bar, width=260, placeholder_text="Search by name...")
-        self.search.pack(side="left")
+        bar = ui_theme.card_frame(right)
+        bar.grid(row=0, column=0, sticky="ew", pady=(0, 10))
+        self.search = ui_theme.make_entry(bar, width=280, placeholder_text="Search student by name...")
+        self.search.pack(side="left", padx=12, pady=10)
         self.search.bind("<Return>", lambda _e: self.refresh())
-        ctk.CTkButton(bar, text="Search", width=90, command=self.refresh).pack(side="left", padx=6)
-        ctk.CTkButton(bar, text="Show All", width=90, fg_color="gray",
-                      command=lambda: (self.search.delete(0, "end"), self.refresh())).pack(side="left")
+        ui_theme.make_button(bar, "Search", self.refresh, variant="primary", width=92, height=32).pack(side="left", padx=(0, 6), pady=10)
+        ui_theme.make_button(bar, "Show All", lambda: (self.search.delete(0, "end"), self.refresh()),
+                             variant="secondary", width=92, height=32).pack(side="left", pady=10)
         self.table = DataTable(right, on_select=self.on_select)
         self.table.grid(row=1, column=0, sticky="nsew")
         self.refresh()
@@ -303,12 +335,12 @@ class ExamsTab(ctk.CTkFrame):
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        form = ctk.CTkScrollableFrame(self, width=380)
-        form.grid(row=0, column=0, sticky="nsw", padx=(0, 10))
+        form = ui_theme.scrollable_card_frame(self, width=380)
+        form.grid(row=0, column=0, sticky="nsw", padx=(0, 12), pady=4)
         form.grid_columnconfigure(1, weight=1)
         _form_title(form, "Exam")
         self.id_entry = _labeled_entry(form, 1, "Exam ID")
-        self.id_entry.configure(state="disabled")
+        self.id_entry.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.course_combo = _labeled_combo(form, 2, "Course *", [])
         self.instructor_combo = _labeled_combo(form, 3, "Instructor *", [])
         self.date_entry = _labeled_entry(form, 4, "Exam start *", placeholder="2026-12-21 10:00")
@@ -317,17 +349,17 @@ class ExamsTab(ctk.CTkFrame):
         self.weight_entry = _labeled_entry(form, 7, "Grade weight % *", placeholder="e.g. 40")
         self.materials_entry = _labeled_entry(form, 8, "Allowed materials", placeholder="Calculator; Formula sheet")
         ctk.CTkLabel(form, text="Separate materials with ';'.  Rule BR-01: weight > 30%\nneeds proctoring level 2 or 3.",
-                     font=ctk.CTkFont(size=11), text_color="gray", justify="left").grid(
-            row=9, column=0, columnspan=2, sticky="w", padx=10)
-        ctk.CTkButton(form, text="Add Exam", command=self.insert_exam).grid(
-            row=10, column=0, columnspan=2, sticky="ew", padx=10, pady=(14, 4))
-        ctk.CTkButton(form, text="Update Selected (Reschedule)", command=self.update_exam).grid(
-            row=11, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
-        ctk.CTkButton(form, text="Clear", fg_color="gray", command=self.clear).grid(
-            row=12, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
+                     font=ui_theme.font_small(), text_color=C.TEXT_MUTED, justify="left").grid(
+            row=9, column=0, columnspan=2, sticky="w", padx=12, pady=(4, 0))
+        ui_theme.make_button(form, "Add Exam", self.insert_exam, variant="primary").grid(
+            row=10, column=0, columnspan=2, sticky="ew", padx=12, pady=(14, 4))
+        ui_theme.make_button(form, "Update Selected (Reschedule)", self.update_exam, variant="accent").grid(
+            row=11, column=0, columnspan=2, sticky="ew", padx=12, pady=4)
+        ui_theme.make_button(form, "Clear", self.clear, variant="secondary").grid(
+            row=12, column=0, columnspan=2, sticky="ew", padx=12, pady=(4, 12))
 
         self.table = DataTable(self, on_select=self.on_select)
-        self.table.grid(row=0, column=1, sticky="nsew")
+        self.table.grid(row=0, column=1, sticky="nsew", pady=4)
         self.load_choices()
         self.refresh()
 
@@ -463,12 +495,12 @@ class SessionsTab(ctk.CTkFrame):
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        form = ctk.CTkScrollableFrame(self, width=380)
-        form.grid(row=0, column=0, sticky="nsw", padx=(0, 10))
+        form = ui_theme.scrollable_card_frame(self, width=380)
+        form.grid(row=0, column=0, sticky="nsw", padx=(0, 12), pady=4)
         form.grid_columnconfigure(1, weight=1)
         _form_title(form, "Exam Session")
         self.id_entry = _labeled_entry(form, 1, "Session ID")
-        self.id_entry.configure(state="disabled")
+        self.id_entry.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.student_combo = _labeled_combo(form, 2, "Student *", [])
         self.exam_combo = _labeled_combo(form, 3, "Exam *", [])
         self.start_entry = _labeled_entry(form, 4, "Start time", placeholder="2026-12-21 10:00")
@@ -476,24 +508,25 @@ class SessionsTab(ctk.CTkFrame):
         self.result_combo = _labeled_combo(form, 6, "Identity check", IDENTITY_RESULTS)
         self.result_combo.set("Pending")
         ctk.CTkLabel(form, text="Leave start/end empty for a session that has\nnot started. A session with an end time is completed.",
-                     font=ctk.CTkFont(size=11), text_color="gray", justify="left").grid(
-            row=7, column=0, columnspan=2, sticky="w", padx=10)
-        ctk.CTkButton(form, text="Register for Exam (Insert)", command=self.insert_session).grid(
-            row=8, column=0, columnspan=2, sticky="ew", padx=10, pady=(14, 4))
-        ctk.CTkButton(form, text="Update Selected", command=self.update_session).grid(
-            row=9, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
-        ctk.CTkButton(form, text="Clear", fg_color="gray", command=self.clear).grid(
-            row=10, column=0, columnspan=2, sticky="ew", padx=10, pady=4)
+                     font=ui_theme.font_small(), text_color=C.TEXT_MUTED, justify="left").grid(
+            row=7, column=0, columnspan=2, sticky="w", padx=12, pady=(4, 0))
+        ui_theme.make_button(form, "Register for Exam (Insert)", self.insert_session, variant="primary").grid(
+            row=8, column=0, columnspan=2, sticky="ew", padx=12, pady=(14, 4))
+        ui_theme.make_button(form, "Update Selected", self.update_session, variant="accent").grid(
+            row=9, column=0, columnspan=2, sticky="ew", padx=12, pady=4)
+        ui_theme.make_button(form, "Clear", self.clear, variant="secondary").grid(
+            row=10, column=0, columnspan=2, sticky="ew", padx=12, pady=(4, 12))
 
         right = ctk.CTkFrame(self, fg_color="transparent")
-        right.grid(row=0, column=1, sticky="nsew")
+        right.grid(row=0, column=1, sticky="nsew", pady=4)
         right.grid_columnconfigure(0, weight=1)
         right.grid_rowconfigure(1, weight=1)
-        bar = ctk.CTkFrame(right, fg_color="transparent")
-        bar.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        ctk.CTkLabel(bar, text="Filter:").pack(side="left", padx=(0, 6))
-        self.filter_combo = ctk.CTkComboBox(bar, width=360, state="readonly", command=lambda _v: self.refresh())
-        self.filter_combo.pack(side="left")
+        bar = ui_theme.card_frame(right)
+        bar.grid(row=0, column=0, sticky="ew", pady=(0, 10))
+        ctk.CTkLabel(bar, text="Filter by Exam:", font=ui_theme.font_bold(), text_color=C.TEXT_SEC).pack(
+            side="left", padx=(12, 8), pady=10)
+        self.filter_combo = ui_theme.make_combo(bar, [""], width=360, command=lambda _v: self.refresh())
+        self.filter_combo.pack(side="left", pady=10)
         self.table = DataTable(right, on_select=self.on_select)
         self.table.grid(row=1, column=0, sticky="nsew")
         self.load_choices()
@@ -624,13 +657,23 @@ class InstructorScheduleTab(ctk.CTkFrame):
         super().__init__(master, fg_color="transparent")
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
-        bar = ctk.CTkFrame(self, fg_color="transparent")
-        bar.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        ctk.CTkLabel(bar, text="Instructor:").pack(side="left", padx=(0, 6))
-        self.combo = ctk.CTkComboBox(bar, width=300, state="readonly", command=lambda _v: self.refresh())
-        self.combo.pack(side="left")
-        self.upcoming = ctk.CTkCheckBox(bar, text="Upcoming only", command=self.refresh)
-        self.upcoming.pack(side="left", padx=12)
+        bar = ui_theme.card_frame(self)
+        bar.grid(row=0, column=0, sticky="ew", pady=(4, 10))
+        ctk.CTkLabel(bar, text="Instructor:", font=ui_theme.font_bold(), text_color=C.TEXT_SEC).pack(
+            side="left", padx=(12, 8), pady=10)
+        self.combo = ui_theme.make_combo(bar, [""], width=300, command=lambda _v: self.refresh())
+        self.combo.pack(side="left", pady=10)
+        self.upcoming = ctk.CTkCheckBox(
+            bar,
+            text="Upcoming only",
+            command=self.refresh,
+            font=ui_theme.font_body(),
+            text_color=C.TEXT,
+            fg_color=C.PRIMARY,
+            hover_color=C.PRIMARY_HOVER,
+            border_color=C.BORDER_INPUT,
+        )
+        self.upcoming.pack(side="left", padx=14, pady=10)
         self.table = DataTable(self)
         self.table.grid(row=1, column=0, sticky="nsew")
         try:
@@ -671,11 +714,9 @@ class ModuleFrame(ctk.CTkFrame):
     def __init__(self, master):
         super().__init__(master, fg_color="transparent")
         self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(1, weight=1)
-        ctk.CTkLabel(self, text="Student, Exam & Exam Session Management",
-                     font=ctk.CTkFont(size=20, weight="bold")).grid(row=0, column=0, sticky="w", padx=6, pady=(0, 4))
-        tabs = ctk.CTkTabview(self)
-        tabs.grid(row=1, column=0, sticky="nsew")
+        self.grid_rowconfigure(0, weight=1)
+        tabs = ui_theme.make_tabview(self)
+        tabs.grid(row=0, column=0, sticky="nsew")
         builders = [("Students", StudentsTab), ("Exams", ExamsTab),
                     ("Exam Sessions", SessionsTab), ("Instructor Schedule", InstructorScheduleTab)]
         self.tabs = {}
@@ -684,7 +725,7 @@ class ModuleFrame(ctk.CTkFrame):
             page.grid_columnconfigure(0, weight=1)
             page.grid_rowconfigure(0, weight=1)
             self.tabs[name] = cls(page)
-            self.tabs[name].grid(row=0, column=0, sticky="nsew")
+            self.tabs[name].grid(row=0, column=0, sticky="nsew", padx=8, pady=8)
         # Lists depend on other tabs (new students / exams) - reload them when a tab is opened.
         tabs.configure(command=lambda: self._on_tab(tabs.get()))
 
