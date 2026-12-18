@@ -165,15 +165,9 @@ class DataTable(ctk.CTkFrame):
         self.columns = list(columns)
         self.tree.delete(*self.tree.get_children())
         self.tree["columns"] = self.columns
-        for col in self.columns:
-            self.tree.heading(col, text=col)
-            width = max(
-                75,
-                min(260, 9 * max([len(col)] + [len(_fmt(r[self.columns.index(col)])) for r in rows[:50]])),
-            )
-            self.tree.column(col, width=width, anchor="w", stretch=True)
-        for idx, row in enumerate(rows):
-            vals = [_fmt(v) for v in row]
+        formatted_rows = [[_fmt(v) for v in row] for row in rows]
+        ui_theme.autofit_columns(self.tree, self.columns, formatted_rows)
+        for idx, vals in enumerate(formatted_rows):
             tag = ui_theme.classify_row_tag(vals, idx)
             self.tree.insert("", "end", values=vals, tags=(tag,))
         self.count_label.configure(text=f"{len(rows)} row(s)")
@@ -232,7 +226,7 @@ class StudentsTab(ctk.CTkFrame):
         form.grid(row=0, column=0, sticky="nsw", padx=(0, 12), pady=4)
         form.grid_columnconfigure(1, weight=1)
         _form_title(form, "Student")
-        self.id_entry = _labeled_entry(form, 1, "Student ID")
+        self.id_entry = _labeled_entry(form, 1, "Student ID", placeholder="(Auto-generated)")
         self.id_entry.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.name_entry = _labeled_entry(form, 2, "Name *", placeholder="e.g. Nour Hassan")
         self.photo_entry = _labeled_entry(form, 3, "Photo path", placeholder="photos/students/16.jpg")
@@ -242,8 +236,10 @@ class StudentsTab(ctk.CTkFrame):
             row=5, column=0, columnspan=2, sticky="ew", padx=12, pady=(14, 4))
         ui_theme.make_button(form, "Update Selected", self.update_student, variant="accent").grid(
             row=6, column=0, columnspan=2, sticky="ew", padx=12, pady=4)
+        ui_theme.make_button(form, "Delete Selected Student", self.delete_student, variant="danger").grid(
+            row=7, column=0, columnspan=2, sticky="ew", padx=12, pady=4)
         ui_theme.make_button(form, "Clear", self.clear, variant="secondary").grid(
-            row=7, column=0, columnspan=2, sticky="ew", padx=12, pady=(4, 14))
+            row=8, column=0, columnspan=2, sticky="ew", padx=12, pady=(4, 14))
 
         right = ctk.CTkFrame(self, fg_color="transparent")
         right.grid(row=0, column=1, sticky="nsew", pady=4)
@@ -325,6 +321,34 @@ class StudentsTab(ctk.CTkFrame):
             show_info(self, f"Student {student_id} updated.")
         self.refresh()
 
+    def delete_student(self):
+        student_id = self.id_entry.get().strip()
+        if not student_id:
+            return show_error(self, "Select a student in the table first.", "Nothing selected")
+        name = self.name_entry.get().strip()
+        label = f"'{name}' (ID {student_id})" if name else f"ID {student_id}"
+        if not ask_yes_no(self, f"Are you sure you want to delete student {label}?", "Confirm Delete"):
+            return
+        try:
+            count = db_connection.execute(
+                "DELETE FROM Student WHERE student_id = ?", (int(student_id),))
+        except DatabaseError as exc:
+            err_text = str(exc)
+            if "REFERENCE" in err_text or "FOREIGN KEY" in err_text or "547" in err_text:
+                return show_error(
+                    self,
+                    f"Cannot delete student {label} because existing records (such as exam sessions, "
+                    f"bookings, or integrity cases) reference this student.",
+                    "Delete blocked",
+                )
+            return show_error(self, err_text, "Delete failed")
+        if count == 0:
+            show_error(self, f"Student {student_id} no longer exists.", "Delete failed")
+        else:
+            show_info(self, f"Student {label} deleted.")
+            self.clear()
+        self.refresh()
+
 
 # =============================================================================
 # Exams tab - JOIN view, INSERT (Exam + ExamAllowedMaterial), UPDATE (reschedule)
@@ -339,7 +363,7 @@ class ExamsTab(ctk.CTkFrame):
         form.grid(row=0, column=0, sticky="nsw", padx=(0, 12), pady=4)
         form.grid_columnconfigure(1, weight=1)
         _form_title(form, "Exam")
-        self.id_entry = _labeled_entry(form, 1, "Exam ID")
+        self.id_entry = _labeled_entry(form, 1, "Exam ID", placeholder="(Auto-generated)")
         self.id_entry.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.course_combo = _labeled_combo(form, 2, "Course *", [])
         self.instructor_combo = _labeled_combo(form, 3, "Instructor *", [])
@@ -499,7 +523,7 @@ class SessionsTab(ctk.CTkFrame):
         form.grid(row=0, column=0, sticky="nsw", padx=(0, 12), pady=4)
         form.grid_columnconfigure(1, weight=1)
         _form_title(form, "Exam Session")
-        self.id_entry = _labeled_entry(form, 1, "Session ID")
+        self.id_entry = _labeled_entry(form, 1, "Session ID", placeholder="(Auto-generated)")
         self.id_entry.configure(state="disabled", fg_color=C.INPUT_DISABLED_BG)
         self.student_combo = _labeled_combo(form, 2, "Student *", [])
         self.exam_combo = _labeled_combo(form, 3, "Exam *", [])

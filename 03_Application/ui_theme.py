@@ -27,48 +27,48 @@ PREFS_PATH = Path.home() / ".mersad_ui_prefs.json"
 # Color Tokens: (Light Mode, Dark Mode) tuples for CTk + flat dicts for ttk
 # ---------------------------------------------------------------------------
 class C:
-    APP_BG = ("#F4F7FB", "#0B1120")
-    SIDEBAR_BG = ("#FFFFFF", "#111827")
-    HEADER_BG = ("#FFFFFF", "#111827")
-    CARD_BG = ("#FFFFFF", "#162032")
-    SURFACE_ALT = ("#F8FAFC", "#10192A")
-    BORDER_CARD = ("#E2E8F0", "#243247")
-    BORDER_INPUT = ("#CBD5E1", "#334155")
-    INPUT_BG = ("#FFFFFF", "#0F172A")
-    INPUT_DISABLED_BG = ("#F1F5F9", "#1E293B")
+    APP_BG = ("#F4F6FA", "#0B0D12")
+    SIDEBAR_BG = ("#FFFFFF", "#111319")
+    HEADER_BG = ("#FFFFFF", "#111319")
+    CARD_BG = ("#FFFFFF", "#161922")
+    SURFACE_ALT = ("#F8FAFC", "#1C202B")
+    BORDER_CARD = ("#E2E8F0", "#262C3B")
+    BORDER_INPUT = ("#CBD5E1", "#333A4D")
+    INPUT_BG = ("#FFFFFF", "#10131A")
+    INPUT_DISABLED_BG = ("#F1F5F9", "#1E2330")
 
-    TEXT = ("#0F172A", "#F1F5F9")
-    TEXT_SEC = ("#475569", "#CBD5E1")
-    TEXT_MUTED = ("#64748B", "#94A3B8")
+    TEXT = ("#0F172A", "#F3F4F6")
+    TEXT_SEC = ("#475569", "#D1D5DB")
+    TEXT_MUTED = ("#64748B", "#9CA3AF")
 
-    # Royal Blue + Teal (Light) | Cyan + Teal (Dark)
-    PRIMARY = ("#1D4ED8", "#0891B2")
-    PRIMARY_HOVER = ("#1E40AF", "#06B6D4")
+    # Light: Royal Indigo/Blue + Teal | Dark: Subtle Purple + Charcoal + Teal
+    PRIMARY = ("#4F46E5", "#7C3AED")
+    PRIMARY_HOVER = ("#4338CA", "#8B5CF6")
     ACCENT = ("#0D9488", "#14B8A6")
     ACCENT_HOVER = ("#0F766E", "#2DD4BF")
-    DANGER = ("#DC2626", "#EF4444")
-    DANGER_HOVER = ("#B91C1C", "#DC2626")
+    DANGER = ("#DC2626", "#E11D48")
+    DANGER_HOVER = ("#B91C1C", "#BE123C")
 
-    SECONDARY_BTN = ("#E2E8F0", "#243247")
-    SECONDARY_HOVER = ("#CBD5E1", "#334155")
-    SECONDARY_TEXT = ("#1E293B", "#E2E8F0")
+    SECONDARY_BTN = ("#E2E8F0", "#232838")
+    SECONDARY_HOVER = ("#CBD5E1", "#2F364B")
+    SECONDARY_TEXT = ("#1E293B", "#E5E7EB")
 
-    NAV_ACTIVE_BG = ("#EFF6FF", "#162A45")
-    NAV_ACTIVE_TEXT = ("#1D4ED8", "#38BDF8")
-    NAV_HOVER_BG = ("#F1F5F9", "#1E293B")
+    NAV_ACTIVE_BG = ("#EEF2FF", "#231B3D")
+    NAV_ACTIVE_TEXT = ("#4338CA", "#C4B5FD")
+    NAV_HOVER_BG = ("#F1F5F9", "#1C202B")
 
-    TAB_UNSELECTED = ("#E8EEF5", "#182234")
-    TAB_SELECTED = ("#DBEAFE", "#164E63")
-    TAB_SELECTED_HOVER = ("#BFDBFE", "#155E75")
+    TAB_UNSELECTED = ("#E8EDF5", "#1A1E2A")
+    TAB_SELECTED = ("#E0E7FF", "#3B2778")
+    TAB_SELECTED_HOVER = ("#C7D2FE", "#4C3596")
 
-    PASS_BG = ("#DCFCE7", "#064E3B")
+    PASS_BG = ("#DCFCE7", "#0B2E24")
     PASS_FG = ("#166534", "#6EE7B7")
-    WARN_BG = ("#FEF3C7", "#78350F")
+    WARN_BG = ("#FEF3C7", "#36250B")
     WARN_FG = ("#92400E", "#FCD34D")
-    FAIL_BG = ("#FEE2E2", "#7F1D1D")
-    FAIL_FG = ("#991B1B", "#FCA5A5")
-    INFO_BG = ("#DBEAFE", "#0C4A6E")
-    INFO_FG = ("#1E40AF", "#7DD3FC")
+    FAIL_BG = ("#FEE2E2", "#3B131D")
+    FAIL_FG = ("#991B1B", "#FDA4AF")
+    INFO_BG = ("#E0E7FF", "#251E4A")
+    INFO_FG = ("#3730A3", "#C4B5FD")
 
 
 FLAT = {
@@ -76,11 +76,11 @@ FLAT = {
         "table_bg": "#FFFFFF",
         "table_alt": "#F8FAFC",
         "table_fg": "#0F172A",
-        "header_bg": "#1E3A8A",
-        "header_hover": "#1D4ED8",
+        "header_bg": "#312E81",
+        "header_hover": "#4338CA",
         "header_fg": "#FFFFFF",
-        "sel_bg": "#DBEAFE",
-        "sel_fg": "#1E3A8A",
+        "sel_bg": "#E0E7FF",
+        "sel_fg": "#312E81",
         "border": "#E2E8F0",
         "scroll_trough": "#F1F5F9",
         "scroll_bg": "#CBD5E1",
@@ -91,26 +91,30 @@ FLAT = {
         "warn_fg": "#92400E",
         "fail_bg": "#FEF2F2",
         "fail_fg": "#991B1B",
+        "tooltip_bg": "#1E293B",
+        "tooltip_fg": "#F8FAFC",
     },
     "dark": {
-        "table_bg": "#131C2E",
-        "table_alt": "#182338",
-        "table_fg": "#F1F5F9",
-        "header_bg": "#0F2942",
-        "header_hover": "#164E63",
-        "header_fg": "#E0F2FE",
-        "sel_bg": "#164E63",
-        "sel_fg": "#ECFEFF",
-        "border": "#243247",
-        "scroll_trough": "#0F172A",
-        "scroll_bg": "#334155",
-        "scroll_active": "#475569",
-        "pass_bg": "#0B2E26",
+        "table_bg": "#13161F",
+        "table_alt": "#181C27",
+        "table_fg": "#F3F4F6",
+        "header_bg": "#231B3D",
+        "header_hover": "#3B2778",
+        "header_fg": "#EDE9FE",
+        "sel_bg": "#3B2778",
+        "sel_fg": "#F5F3FF",
+        "border": "#262C3B",
+        "scroll_trough": "#0E1017",
+        "scroll_bg": "#2E3547",
+        "scroll_active": "#444E68",
+        "pass_bg": "#0B2922",
         "pass_fg": "#6EE7B7",
-        "warn_bg": "#33220B",
+        "warn_bg": "#30220C",
         "warn_fg": "#FCD34D",
-        "fail_bg": "#331419",
-        "fail_fg": "#FCA5A5",
+        "fail_bg": "#33141E",
+        "fail_fg": "#FDA4AF",
+        "tooltip_bg": "#262B3D",
+        "tooltip_fg": "#F3F4F6",
     },
 }
 
@@ -211,10 +215,10 @@ def apply_ttk_theme(widget: Any = None) -> None:
             background=p["table_bg"],
             fieldbackground=p["table_bg"],
             foreground=p["table_fg"],
-            rowheight=32,
+            rowheight=36,
             borderwidth=0,
             relief="flat",
-            font=("Segoe UI", 10),
+            font=("Segoe UI", 11),
         )
         style.map(
             base,
@@ -227,8 +231,8 @@ def apply_ttk_theme(widget: Any = None) -> None:
             foreground=p["header_fg"],
             borderwidth=0,
             relief="flat",
-            font=("Segoe UI", 10, "bold"),
-            padding=(10, 8),
+            font=("Segoe UI", 11, "bold"),
+            padding=(12, 10),
         )
         style.map(
             f"{base}.Heading",
@@ -263,6 +267,74 @@ def apply_tree_tags(tree: ttk.Treeview) -> None:
     tree.tag_configure("status_pass", background=p["pass_bg"], foreground=p["pass_fg"])
     tree.tag_configure("status_warn", background=p["warn_bg"], foreground=p["warn_fg"])
     tree.tag_configure("status_fail", background=p["fail_bg"], foreground=p["fail_fg"])
+
+
+def autofit_columns(tree: ttk.Treeview, columns: list[str], rows: list[tuple[Any, ...]]) -> None:
+    """Size every Treeview column dynamically so headings and values never overlap."""
+    for idx, col in enumerate(columns):
+        header_text = str(col)
+        max_len = len(header_text)
+        for r in rows[:80]:
+            val = "" if r[idx] is None else str(r[idx])
+            if len(val) > max_len:
+                max_len = len(val)
+        width = max(100, min(340, max_len * 10 + 28))
+        tree.heading(col, text=header_text, anchor="w")
+        tree.column(col, width=width, minwidth=85, anchor="w", stretch=True)
+
+
+class ToolTip:
+    """Lightweight hover tooltip, active only when enabled() returns True."""
+
+    def __init__(self, widget: Any, text_fn: Callable[[], str], enabled_fn: Callable[[], bool]) -> None:
+        self.widget = widget
+        self.text_fn = text_fn
+        self.enabled_fn = enabled_fn
+        self.tip: Optional[tk.Toplevel] = None
+        widget.bind("<Enter>", self._show, add="+")
+        widget.bind("<Leave>", self._hide, add="+")
+        widget.bind("<ButtonPress>", self._hide, add="+")
+
+    def _show(self, _event: Any = None) -> None:
+        if not self.enabled_fn() or self.tip is not None:
+            return
+        p = FLAT[_CURRENT_MODE]
+        self.tip = tk.Toplevel(self.widget)
+        self.tip.wm_overrideredirect(True)
+        x = self.widget.winfo_rootx() + self.widget.winfo_width() + 8
+        y = self.widget.winfo_rooty() + 6
+        self.tip.wm_geometry(f"+{x}+{y}")
+        lbl = tk.Label(
+            self.tip,
+            text=f"  {self.text_fn()}  ",
+            bg=p["tooltip_bg"],
+            fg=p["tooltip_fg"],
+            font=("Segoe UI", 10, "bold"),
+            padx=8,
+            pady=5,
+            relief="flat",
+        )
+        lbl.pack()
+
+    def _hide(self, _event: Any = None) -> None:
+        if self.tip is not None:
+            try:
+                self.tip.destroy()
+            except tk.TclError:
+                pass
+            self.tip = None
+
+
+def load_logo_image(size: tuple[int, int] = (38, 38)) -> Optional[ctk.CTkImage]:
+    logo_path = Path(__file__).resolve().parent / "assets" / "mersad_logo.png"
+    if not logo_path.exists():
+        return None
+    try:
+        from PIL import Image
+        img = Image.open(logo_path)
+        return ctk.CTkImage(light_image=img, dark_image=img, size=size)
+    except Exception:
+        return None
 
 
 def classify_row_tag(values: list[str], row_index: int) -> str:
