@@ -91,19 +91,27 @@ DECLARE @v04_zero INT = (
 PRINT CASE WHEN @v02_zero = @v04_zero AND @v02_zero > 0 THEN 'PASS' ELSE 'FAIL' END
       + ' V02b zero-disconnection sessions match Q04 = ' + CAST(@v02_zero AS VARCHAR);
 
--- V03a: Q03 only returns completed sessions strictly above average completed duration
-DECLARE @avg_dur DECIMAL(10, 2) = (
-    SELECT AVG(CAST(DATEDIFF(MINUTE, start_time, end_time) AS DECIMAL(10, 2)))
+-- V03a: Q03 only returns completed sessions strictly above average completed duration (* 1.0)
+DECLARE @avg_dur DECIMAL(10, 6) = (
+    SELECT AVG(DATEDIFF(MINUTE, start_time, end_time) * 1.0)
     FROM dbo.ExamSession
     WHERE start_time IS NOT NULL AND end_time IS NOT NULL
 );
-IF NOT EXISTS (
+DECLARE @q03_cnt INT = (
+    SELECT COUNT(*)
+    FROM dbo.ExamSession es
+    WHERE es.start_time IS NOT NULL
+      AND es.end_time IS NOT NULL
+      AND DATEDIFF(MINUTE, es.start_time, es.end_time) * 1.0 > @avg_dur
+);
+IF @q03_cnt > 0 AND NOT EXISTS (
     SELECT 1 FROM dbo.ExamSession es
     WHERE es.start_time IS NOT NULL AND es.end_time IS NOT NULL
-      AND CAST(DATEDIFF(MINUTE, es.start_time, es.end_time) AS DECIMAL(10, 2)) > @avg_dur
+      AND DATEDIFF(MINUTE, es.start_time, es.end_time) * 1.0 > @avg_dur
       AND (es.end_time <= es.start_time OR es.end_time IS NULL)
 )
-    PRINT 'PASS V03a Q03 scalar avg = ' + CAST(@avg_dur AS VARCHAR) + ' min; all returned rows are valid completed sessions';
+    PRINT 'PASS V03a Q03 scalar avg = ' + CAST(@avg_dur AS VARCHAR) + ' min; '
+          + CAST(@q03_cnt AS VARCHAR) + ' completed sessions exceed average';
 ELSE
     PRINT 'FAIL V03a';
 GO
